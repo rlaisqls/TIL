@@ -1,4 +1,3 @@
-
 Jujutsu(명령어는 `jj`)는 Git 저장소를 그대로 백엔드로 쓰는 버전 관리 도구다. Google의 Martin von Zweigbergk가 개인 프로젝트로 시작했고 Rust로 작성됐다. 커밋은 Git 객체로 저장되기 때문에 GitHub 같은 원격 저장소와 그대로 주고받을 수 있고, 같은 디렉터리에서 `git`과 `jj`를 섞어 쓸 수도 있다. 저장 형식은 Git과 같지만 사용 모델은 꽤 다르다. 스테이징 영역이 없고, 작업 중인 파일이 항상 하나의 커밋으로 취급되며, 히스토리를 고치는 작업이 기본 동작으로 설계되어 있다.
 
 아래 출력은 모두 `jj 0.48.0`에서 직접 실행한 결과다.
@@ -7,7 +6,7 @@ Jujutsu(명령어는 `jj`)는 Git 저장소를 그대로 백엔드로 쓰는 버
 
 ### 작업 사본이 곧 커밋
 
-Git에서는 파일을 고친 뒤 `git add`로 스테이징하고 `git commit`으로 커밋을 만든다. jj에는 이 두 단계가 없다. 작업 디렉터리 자체가 `@`라는 이름의 커밋이고, `jj` 명령을 실행할 때마다 현재 파일 상태가 `@`에 자동으로 스냅샷된다.
+- **스테이징이 없다** Git에서는 파일을 고친 뒤 `git add`로 스테이징하고 `git commit`으로 커밋을 만든다. jj에는 이 두 단계가 없다. 작업 디렉터리 자체가 `@`라는 이름의 커밋이고, `jj` 명령을 실행할 때마다 현재 파일 상태가 `@`에 자동으로 스냅샷된다.
 
 ```
 $ jj git init
@@ -19,7 +18,7 @@ Working copy  (@) : ussynksy cf2ca586 (no description set)
 Parent commit (@-): zzzzzzzz 00000000 (empty) (no description set)
 ```
 
-`a.txt`를 만들기만 했는데 이미 `ussynksy`라는 커밋에 들어가 있다. 이 상태에서 할 일은 커밋 메시지를 붙이고(`jj describe`) 다음 작업을 위한 빈 커밋을 새로 여는 것(`jj new`)이다.
+- **describe와 new** `a.txt`를 만들기만 했는데 이미 `ussynksy`라는 커밋에 들어가 있다. 이 상태에서 할 일은 커밋 메시지를 붙이고(`jj describe`) 다음 작업을 위한 빈 커밋을 새로 여는 것(`jj new`)이다.
 
 ```
 $ jj describe -m "add a"
@@ -33,27 +32,32 @@ $ jj log
 ◆  zzzzzzzz root() 00000000
 ```
 
-`jj commit -m "..."`은 `describe`와 `new`를 한 번에 하는 단축 명령이다. 메시지 없이 비어 있는 `@`에서 다른 커밋으로 옮겨 가면 그 빈 커밋은 자동으로 버려지기 때문에, 빈 커밋이 쌓이지 않는다.
-
-스테이징이 없으니 "이 변경 중 일부만 커밋하고 싶다"는 요구는 커밋을 만든 뒤에 나누는 방식으로 처리한다. `jj split`으로 한 커밋을 둘로 쪼개고, `jj squash`로 `@`의 변경을 부모 커밋에 합친다. `jj squash -i`나 `jj split`은 diff 편집기를 띄워 파일이나 hunk 단위로 고를 수 있게 해 준다.
+- **`jj commit -m "..."`** `describe`와 `new`를 한 번에 하는 단축 명령이다.
+  - 메시지 없이 비어 있는 `@`에서 다른 커밋으로 옮겨 가면 그 빈 커밋은 자동으로 버려지기 때문에, 빈 커밋이 쌓이지 않는다.
+- **일부만 커밋하기** 스테이징이 없으니 "이 변경 중 일부만 커밋하고 싶다"는 요구는 커밋을 만든 뒤에 나누는 방식으로 처리한다.
+  - `jj split`으로 한 커밋을 둘로 쪼개고, `jj squash`로 `@`의 변경을 부모 커밋에 합친다.
+  - `jj squash -i`나 `jj split`은 diff 편집기를 띄워 파일이나 hunk 단위로 고를 수 있게 해 준다.
 
 ### change ID와 commit ID
 
 `jj log`의 각 줄에는 ID가 두 개 있다. 앞의 `kkyvoqxs`가 change ID, 뒤의 `35b23b9d`가 commit ID다.
 
-commit ID는 Git의 커밋 해시와 같아서 내용이나 메시지가 바뀌면 함께 바뀐다. change ID는 "이 작업 단위"에 붙은 이름이라 커밋을 수정하거나 리베이스해도 유지된다. jj에서는 커밋을 계속 고쳐 쓰는 것이 일상이라, 명령에 대상을 지정할 때는 주로 change ID를 쓴다. 겹치지 않는 앞부분만 적어도 되고, 터미널에서는 그 최소 접두사가 색으로 강조된다.
-
-change ID는 `k`~`z` 범위의 글자만 쓴다. 0~9, a~f로 이루어진 commit ID와 글자가 겹치지 않아서 어떤 ID인지 헷갈리지 않는다.
+- **commit ID** Git의 커밋 해시와 같아서 내용이나 메시지가 바뀌면 함께 바뀐다.
+- **change ID** "이 작업 단위"에 붙은 이름이라 커밋을 수정하거나 리베이스해도 유지된다.
+  - jj에서는 커밋을 계속 고쳐 쓰는 것이 일상이라, 명령에 대상을 지정할 때는 주로 change ID를 쓴다.
+  - 겹치지 않는 앞부분만 적어도 되고, 터미널에서는 그 최소 접두사가 색으로 강조된다.
+  - `k`~`z` 범위의 글자만 쓴다. 0~9, a~f로 이루어진 commit ID와 글자가 겹치지 않아서 어떤 ID인지 헷갈리지 않는다.
 
 ### 자손 커밋은 자동으로 따라온다
 
-과거 커밋을 고치면 그 위에 쌓인 커밋들은 jj가 자동으로 리베이스한다. 예를 들어 위 상태에서 `jj edit ussynksy`로 "add a" 커밋으로 이동해 파일을 고치면, "add b"는 수정된 "add a" 위로 자동으로 옮겨진다. Git에서 `git rebase -i`로 `edit`을 지정하고 `--continue`를 반복하던 작업이 그냥 "그 커밋으로 가서 고친다"가 된다.
-
-다만 `jj edit`으로 과거 커밋에 직접 들어가면 그 뒤로 고친 내용이 전부 그 커밋에 들어간다. 그래서 보통은 `jj new <커밋>`으로 그 위에 빈 커밋을 만들어 수정한 다음 `jj squash`로 합치는 방식을 더 많이 쓴다.
+- **자동 리베이스** 과거 커밋을 고치면 그 위에 쌓인 커밋들은 jj가 자동으로 리베이스한다.
+  - 예를 들어 위 상태에서 `jj edit ussynksy`로 "add a" 커밋으로 이동해 파일을 고치면, "add b"는 수정된 "add a" 위로 자동으로 옮겨진다.
+  - Git에서 `git rebase -i`로 `edit`을 지정하고 `--continue`를 반복하던 작업이 그냥 "그 커밋으로 가서 고친다"가 된다.
+- **`jj edit` 대신 `jj new` + `jj squash`** `jj edit`으로 과거 커밋에 직접 들어가면 그 뒤로 고친 내용이 전부 그 커밋에 들어간다. 그래서 보통은 `jj new <커밋>`으로 그 위에 빈 커밋을 만들어 수정한 다음 `jj squash`로 합치는 방식을 더 많이 쓴다.
 
 ### 충돌도 커밋에 기록된다
 
-Git의 rebase는 충돌이 나면 멈추고, 해결할 때까지 저장소가 "rebase 진행 중" 상태로 남는다. jj는 충돌을 커밋 안에 그대로 기록하고 작업을 끝까지 진행한다.
+- **멈추지 않는 rebase** Git의 rebase는 충돌이 나면 멈추고, 해결할 때까지 저장소가 "rebase 진행 중" 상태로 남는다. jj는 충돌을 커밋 안에 그대로 기록하고 작업을 끝까지 진행한다.
 
 ```
 $ jj rebase -s wpvumnwn -o @
@@ -78,9 +82,10 @@ $ jj log
 ◆  zzzzzzzz root() 00000000
 ```
 
-리베이스는 완료됐고, 충돌이 있는 커밋은 `×`로 표시된다. 충돌은 원하는 때에 힌트대로 `jj new wpvumnwn`으로 그 위에 올라가 파일을 고치고 `jj squash`로 합쳐서 해결한다. 가장 아래 충돌 커밋을 해결하면 자동 리베이스 덕분에 그 위 커밋들의 충돌도 함께 풀리는 경우가 많다.
-
-충돌 마커는 Git과 모양이 다르다. 한쪽은 스냅샷으로, 다른 쪽은 공통 조상에서의 diff로 보여 준다.
+- **충돌 해결** 리베이스는 완료됐고, 충돌이 있는 커밋은 `×`로 표시된다.
+  - 원하는 때에 힌트대로 `jj new wpvumnwn`으로 그 위에 올라가 파일을 고치고 `jj squash`로 합쳐서 해결한다.
+  - 가장 아래 충돌 커밋을 해결하면 자동 리베이스 덕분에 그 위 커밋들의 충돌도 함께 풀리는 경우가 많다.
+- **충돌 마커** Git과 모양이 다르다. 한쪽은 스냅샷으로, 다른 쪽은 공통 조상에서의 diff로 보여 준다.
 
 ```
 <<<<<<< conflict 1 of 1
@@ -92,11 +97,11 @@ a
 >>>>>>> conflict 1 of 1 ends
 ```
 
-"리베이스 대상 쪽에서는 빈 파일에 `x`를 추가했고, 리베이스되는 쪽의 내용은 `a`다"라고 읽으면 된다.
+  - "리베이스 대상 쪽에서는 빈 파일에 `x`를 추가했고, 리베이스되는 쪽의 내용은 `a`다"라고 읽으면 된다.
 
 ### 모든 작업은 operation log에 남는다
 
-jj는 커밋 히스토리와 별도로 "저장소에 어떤 작업을 했는지"를 operation log에 기록한다. 스냅샷, describe, rebase, bookmark 생성 같은 모든 변경이 한 줄씩 쌓인다.
+- **operation log** jj는 커밋 히스토리와 별도로 "저장소에 어떤 작업을 했는지"를 기록한다. 스냅샷, describe, rebase, bookmark 생성 같은 모든 변경이 한 줄씩 쌓인다.
 
 ```
 $ jj op log --limit 3
@@ -115,59 +120,58 @@ Undid operation: 49ff0ab94678 (2026-12-07 15:55:39) create bookmark feat pointin
 Restored to operation: 7d73fef963b7 (2026-12-07 15:55:39) snapshot working copy
 ```
 
-`jj undo`는 마지막 작업을 되돌리고, `jj redo`는 되돌린 것을 다시 적용한다. `jj op restore <operation-id>`로 특정 시점의 저장소 상태 전체로 돌아갈 수도 있다. Git에서 [[git reflog]]를 뒤져 복구하던 상황을 jj에서는 이 명령들로 처리한다. reflog가 브랜치 포인터의 이동만 기록하는 데 비해, operation log는 모든 bookmark와 작업 사본 상태까지 한꺼번에 되돌린다.
+- **`jj undo` / `jj redo`** 마지막 작업을 되돌리고, 되돌린 것을 다시 적용한다.
+- **`jj op restore <operation-id>`** 특정 시점의 저장소 상태 전체로 돌아간다.
+- **reflog와 비교** Git에서 [[git reflog]]를 뒤져 복구하던 상황을 jj에서는 위 명령들로 처리한다. reflog가 브랜치 포인터의 이동만 기록하는 데 비해, operation log는 모든 bookmark와 작업 사본 상태까지 한꺼번에 되돌린다.
 
 ### 브랜치 대신 bookmark
 
-jj의 bookmark는 Git 브랜치에 대응하는 이름표다. Git과 동기화할 때 bookmark는 Git 브랜치로, Git 브랜치는 bookmark로 변환된다.
-
-Git 브랜치와 가장 다른 점은 새 커밋을 만들어도 bookmark가 따라 움직이지 않는다는 것이다. jj에서는 브랜치 이름 없이 커밋을 쌓아 가는 것이 기본이고, bookmark는 푸시할 때처럼 이름이 필요할 때만 붙인다. 작업이 진행되면 `jj bookmark move <이름> --to @`나 `jj bookmark set <이름> -r @`으로 직접 옮긴다.
-
-이름 없는 커밋도 `jj log`에 계속 보이기 때문에 잃어버리지 않는다. Git에서 브랜치 없이 만든 커밋은 detached HEAD에서 벗어나는 순간 찾기 어려워지지만, jj에서는 `jj abandon`으로 직접 버리기 전까지 남아 있다.
+- **bookmark** Git 브랜치에 대응하는 이름표다. Git과 동기화할 때 bookmark는 Git 브랜치로, Git 브랜치는 bookmark로 변환된다.
+- **따라 움직이지 않는다** Git 브랜치와 가장 다른 점은 새 커밋을 만들어도 bookmark가 따라 움직이지 않는다는 것이다.
+  - jj에서는 브랜치 이름 없이 커밋을 쌓아 가는 것이 기본이고, bookmark는 푸시할 때처럼 이름이 필요할 때만 붙인다.
+  - 작업이 진행되면 `jj bookmark move <이름> --to @`나 `jj bookmark set <이름> -r @`으로 직접 옮긴다.
+- **이름 없는 커밋도 남는다** 이름 없는 커밋도 `jj log`에 계속 보이기 때문에 잃어버리지 않는다. Git에서 브랜치 없이 만든 커밋은 detached HEAD에서 벗어나는 순간 찾기 어려워지지만, jj에서는 `jj abandon`으로 직접 버리기 전까지 남아 있다.
 
 ### revset
 
 커밋을 지정하는 자리에는 revset이라는 작은 쿼리 언어를 쓸 수 있다.
 
-| 표현 | 의미 |
-| --- | --- |
-| `@` | 작업 사본 커밋 |
-| `@-`, `@--` | 부모, 조부모 |
-| `root()` | 모든 커밋의 공통 루트 |
-| `trunk()` | 원격의 기본 브랜치(main, master 등) |
-| `x::y` | x의 자손이면서 y의 조상인 커밋들 |
-| `::x` / `x::` | x의 모든 조상 / 모든 자손 |
-| `mine()` | 내가 작성한 커밋 |
-| `conflicts()` | 충돌이 있는 커밋 |
-| `description(substring:"fix")` | 메시지에 `fix`가 들어간 커밋 |
-| `a \| b`, `a & b`, `~a` | 합집합, 교집합, 여집합 |
-
-`jj log -r 'mine() & ::@'`처럼 `jj log -r`과 함께 쓰거나, `jj rebase -s 'conflicts()' -o trunk()`처럼 다른 명령의 인자로 쓴다.
+- **`@`** 작업 사본 커밋
+- **`@-`, `@--`** 부모, 조부모
+- **`root()`** 모든 커밋의 공통 루트
+- **`trunk()`** 원격의 기본 브랜치(main, master 등)
+- **`x::y`** x의 자손이면서 y의 조상인 커밋들
+- **`::x` / `x::`** x의 모든 조상 / 모든 자손
+- **`mine()`** 내가 작성한 커밋
+- **`conflicts()`** 충돌이 있는 커밋
+- **`description(substring:"fix")`** 메시지에 `fix`가 들어간 커밋
+- **`a | b`, `a & b`, `~a`** 합집합, 교집합, 여집합
+- **쓰는 곳** `jj log -r 'mine() & ::@'`처럼 `jj log -r`과 함께 쓰거나, `jj rebase -s 'conflicts()' -o trunk()`처럼 다른 명령의 인자로 쓴다.
 
 ## Git 명령과 대응 관계
 
-| Git | jj |
-| --- | --- |
-| `git init` | `jj git init` (기본으로 `.git`과 `.jj`를 함께 만든다) |
-| `git clone <url>` | `jj git clone <url>` |
-| `git status` | `jj st` |
-| `git log --graph` | `jj log` |
-| `git diff` / `git diff --cached` | `jj diff` (스테이징이 없으니 하나뿐) |
-| `git add . && git commit -m` | `jj commit -m` |
-| `git commit --amend` | 그냥 파일을 고친다 (`@`가 이미 그 커밋) / 메시지는 `jj describe` |
-| `git commit --amend` (부모 커밋에 합치기) | `jj squash` |
-| `git checkout <commit>` | `jj new <commit>` (그 위에 새 커밋) 또는 `jj edit <commit>` |
-| `git switch -c feat` | `jj new trunk()` 후 필요할 때 `jj bookmark create feat -r @` |
-| `git rebase main` | `jj rebase -b @ -o main` |
-| `git rebase -i` (순서 바꾸기·편집) | `jj rebase -r`, `jj edit`, `jj squash`, `jj split`, `jj arrange` |
-| `git stash` | `jj new @-` (현재 작업은 형제 커밋으로 그대로 남는다) |
-| `git reset --hard` | `jj abandon` 또는 `jj restore` |
-| `git revert <commit>` | `jj revert -r <commit>` |
-| `git reflog` | `jj op log`, `jj undo` |
-| `git fetch` | `jj git fetch` |
-| `git push` | `jj git push` |
-
-`jj rebase`의 플래그는 무엇을 옮길지에 따라 나뉜다. `-r`은 지정한 커밋만 떼어 옮기고(자손은 원래 부모에 붙는다), `-s`는 그 커밋과 모든 자손을, `-b`는 그 커밋이 속한 브랜치 전체를 옮긴다. 목적지는 `-o`(`--onto`)로 준다.
+- **`git init`** → `jj git init` (기본으로 `.git`과 `.jj`를 함께 만든다)
+- **`git clone <url>`** → `jj git clone <url>`
+- **`git status`** → `jj st`
+- **`git log --graph`** → `jj log`
+- **`git diff` / `git diff --cached`** → `jj diff` (스테이징이 없으니 하나뿐)
+- **`git add . && git commit -m`** → `jj commit -m`
+- **`git commit --amend`** → 그냥 파일을 고친다 (`@`가 이미 그 커밋) / 메시지는 `jj describe`
+- **`git commit --amend` (부모 커밋에 합치기)** → `jj squash`
+- **`git checkout <commit>`** → `jj new <commit>` (그 위에 새 커밋) 또는 `jj edit <commit>`
+- **`git switch -c feat`** → `jj new trunk()` 후 필요할 때 `jj bookmark create feat -r @`
+- **`git rebase main`** → `jj rebase -b @ -o main`
+- **`git rebase -i` (순서 바꾸기·편집)** → `jj rebase -r`, `jj edit`, `jj squash`, `jj split`, `jj arrange`
+- **`git stash`** → `jj new @-` (현재 작업은 형제 커밋으로 그대로 남는다)
+- **`git reset --hard`** → `jj abandon` 또는 `jj restore`
+- **`git revert <commit>`** → `jj revert -r <commit>`
+- **`git reflog`** → `jj op log`, `jj undo`
+- **`git fetch`** → `jj git fetch`
+- **`git push`** → `jj git push`
+- **`jj rebase`의 플래그** 무엇을 옮길지에 따라 나뉜다. 목적지는 `-o`(`--onto`)로 준다.
+  - `-r`은 지정한 커밋만 떼어 옮기고, 자손은 원래 부모에 붙는다.
+  - `-s`는 그 커밋과 모든 자손을 옮긴다.
+  - `-b`는 그 커밋이 속한 브랜치 전체를 옮긴다.
 
 ## GitHub와 함께 쓰기
 
@@ -182,22 +186,22 @@ jj commit -m "feat: something"
 jj git push -c @-               # push-<change id> 이름의 bookmark를 자동으로 만들어 푸시
 ```
 
-`jj git push -c`는 bookmark 이름을 고민하지 않고 PR을 올릴 때 편하다. 이름을 직접 정하고 싶으면 `jj bookmark create feat -r @-`로 만든 뒤 `jj git push -b feat`로 푸시한다.
-
-리뷰를 반영할 때는 해당 커밋을 직접 고친다. 자손 커밋은 자동으로 리베이스되고, bookmark는 그 커밋의 change를 가리키고 있어서 고친 커밋으로 함께 옮겨진다. 이후 `jj git push`를 다시 실행하면 force push가 필요한 경우 jj가 알아서 처리한다. jj는 원격이 마지막 fetch 이후 바뀌지 않았는지 확인한 뒤에만 덮어쓰기 때문에, 다른 사람의 푸시를 실수로 지우지 않는다.
-
-원격의 다른 브랜치를 가져와 작업하려면 `jj bookmark track <이름>@origin`으로 추적을 시작한다.
-
-### 고칠 수 없는 커밋
-
-jj는 히스토리 수정이 쉬운 대신, 이미 공유된 커밋을 실수로 고치지 않도록 일부 커밋을 immutable로 취급한다. 기본값은 `trunk()`와 그 조상, 태그, 추적하지 않는 원격 bookmark다. 이 커밋들을 수정하려는 명령은 오류로 거부되고, `jj log`에서는 `◆`로 표시된다. 범위는 설정의 `revset-aliases."immutable_heads()"`로 바꿀 수 있다.
+- **`jj git push -c`** bookmark 이름을 고민하지 않고 PR을 올릴 때 편하다. 이름을 직접 정하고 싶으면 `jj bookmark create feat -r @-`로 만든 뒤 `jj git push -b feat`로 푸시한다.
+- **리뷰 반영** 해당 커밋을 직접 고친다.
+  - 자손 커밋은 자동으로 리베이스되고, bookmark는 그 커밋의 change를 가리키고 있어서 고친 커밋으로 함께 옮겨진다.
+  - 이후 `jj git push`를 다시 실행하면 force push가 필요한 경우 jj가 알아서 처리한다. jj는 원격이 마지막 fetch 이후 바뀌지 않았는지 확인한 뒤에만 덮어쓰기 때문에, 다른 사람의 푸시를 실수로 지우지 않는다.
+- **원격 브랜치 가져오기** `jj bookmark track <이름>@origin`으로 추적을 시작한다.
+- **고칠 수 없는 커밋** jj는 히스토리 수정이 쉬운 대신, 이미 공유된 커밋을 실수로 고치지 않도록 일부 커밋을 immutable로 취급한다.
+  - 기본값은 `trunk()`와 그 조상, 태그, 추적하지 않는 원격 bookmark다.
+  - 이 커밋들을 수정하려는 명령은 오류로 거부되고, `jj log`에서는 `◆`로 표시된다.
+  - 범위는 설정의 `revset-aliases."immutable_heads()"`로 바꿀 수 있다.
 
 ## 주의할 점
 
-- 명령을 실행할 때마다 작업 디렉터리 전체가 스냅샷되므로, `.gitignore`에 없는 파일은 모두 커밋에 들어간다. `.env` 같은 파일을 만들었다면 jj 명령을 실행하기 전에 무시 목록에 넣어야 한다. 이미 들어갔다면 `.gitignore`에 추가한 뒤 `jj file untrack <경로>`로 뺀다.
-- `.git`과 `.jj`가 함께 있는 colocated 저장소에서는 jj가 매 명령마다 Git 쪽 상태를 가져오고 내보낸다. `git` 명령을 써도 되지만, Git 입장에서는 대부분 detached HEAD 상태로 보인다. Git 쪽에서 rebase처럼 진행 중인 상태를 남기는 작업은 끝낸 뒤에 jj를 쓰는 것이 안전하다.
-- 같은 change ID가 두 개의 보이는 커밋으로 갈라지면(divergent change) `jj log`에 `qwpwxvsy/0`, `qwpwxvsy/1`처럼 change ID 뒤에 번호가 붙고 `(divergent)`로 표시된다. 다른 머신에서 같은 커밋을 고쳐 푸시했을 때 주로 생기며, 한쪽을 `jj abandon`하거나 `jj converge`로 정리한다.
-- 새 커밋을 만들어도 bookmark는 움직이지 않으므로, 푸시하기 전에 bookmark가 원하는 커밋을 가리키는지 `jj log`로 확인한다.
+- **모든 파일이 스냅샷된다** 명령을 실행할 때마다 작업 디렉터리 전체가 스냅샷되므로, `.gitignore`에 없는 파일은 모두 커밋에 들어간다. `.env` 같은 파일을 만들었다면 jj 명령을 실행하기 전에 무시 목록에 넣어야 한다. 이미 들어갔다면 `.gitignore`에 추가한 뒤 `jj file untrack <경로>`로 뺀다.
+- **colocated 저장소** `.git`과 `.jj`가 함께 있으면 jj가 매 명령마다 Git 쪽 상태를 가져오고 내보낸다. `git` 명령을 써도 되지만, Git 입장에서는 대부분 detached HEAD 상태로 보인다. Git 쪽에서 rebase처럼 진행 중인 상태를 남기는 작업은 끝낸 뒤에 jj를 쓰는 것이 안전하다.
+- **divergent change** 같은 change ID가 두 개의 보이는 커밋으로 갈라지면 `jj log`에 `qwpwxvsy/0`, `qwpwxvsy/1`처럼 change ID 뒤에 번호가 붙고 `(divergent)`로 표시된다. 다른 머신에서 같은 커밋을 고쳐 푸시했을 때 주로 생기며, 한쪽을 `jj abandon`하거나 `jj converge`로 정리한다.
+- **푸시 전 bookmark 확인** 새 커밋을 만들어도 bookmark는 움직이지 않으므로, 푸시하기 전에 bookmark가 원하는 커밋을 가리키는지 `jj log`로 확인한다.
 
 ---
 참고
