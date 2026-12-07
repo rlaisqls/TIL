@@ -196,6 +196,48 @@ jj git push -c @-               # push-<change id> 이름의 bookmark를 자동�
   - 이 커밋들을 수정하려는 명령은 오류로 거부되고, `jj log`에서는 `◆`로 표시된다.
   - 범위는 설정의 `revset-aliases."immutable_heads()"`로 바꿀 수 있다.
 
+## Git hook은 실행되지 않는다
+
+jj는 `.git/hooks`나 husky에 걸어 둔 hook을 실행하지 않는다. `jj commit`이나 `jj describe`를 해도 `pre-commit`·`prepare-commit-msg`가 돌지 않고, `jj git push`를 해도 `pre-push`가 돌지 않는다. colocated 저장소에서 `git commit`·`git push`를 직접 쓸 때만 원래 hook이 돈다.
+
+### 왜 없나
+
+관련 논의는 2022년에 열린 [#405](https://github.com/jj-vcs/jj/issues/405)에서 지금까지 이어지고 있다. 아직 결론은 없고, 거절된 기능도 아니다.
+
+- **커밋하는 순간이 뚜렷하지 않다** Git hook은 `git add`로 index를 채운 뒤 `git commit`을 치는 순간에 맞춰 돈다. jj에는 index가 없고, 거의 모든 명령이 시작할 때 작업 사본을 `@`에 자동으로 스냅샷하며, `describe`·`squash`·`rebase`로 커밋을 계속 다시 쓴다. 그래서 어느 명령에 pre-commit을 걸어야 할지 정하기 어렵다. (이 항목은 이슈와 FAQ를 읽고 내린 해석이다.)
+- **"각 커밋에 명령을 실행하는 문제"로 본다** martinvonz는 이슈에서 이 문제를 hook 실행보다 "각 커밋에 명령을 실행하는 것"으로 보는 게 맞다고 했다. 스택의 커밋마다 테스트를 돌려 어느 커밋이 통과하는지 보는 일도 같은 문제다. 이렇게 보면 hook은 지금 커밋 하나에만 도는 반쪽짜리 해법이다. 그래서 jj는 hook 대신 `jj fix`와 `jj run`을 만들었다.
+- **hook 도구가 git 저장소를 전제로 한다** pre-commit.com 같은 도구는 git index와 git 저장소가 있다고 가정한다. jj는 git 이외의 백엔드도 고려하는 설계라 git에만 묶이는 연동을 바라지 않았다.
+- **jj에 맞는 hook 제안** 2026년 6월 이슈에 `before-push`·`after-bookmark-move` 같은 이벤트에 명령을 거는 방식이 제안됐지만, 아직 정해지지 않았다.
+
+### 대신 쓰는 방법
+
+- **`jj fix`** 설정한 포맷터를 여러 커밋에 한꺼번에 적용하고 결과를 각 커밋에 반영한다. 도구가 파일 내용을 stdin으로 받아 stdout으로 내보내야 하므로, 파일을 직접 고치는 스크립트는 붙일 수 없다.
+
+```toml
+[fix.tools.biome]
+command = ["$root/node_modules/@biomejs/biome/bin/biome", "format", "--stdin-file-path=$path"]
+patterns = ["glob:'**/*.ts'", "glob:'**/*.tsx'"]
+```
+
+- **`jj run`** 리비전마다 격리된 작업 사본을 만들어 명령을 실행하고, 바뀐 내용을 그 리비전에 반영한 뒤 자손을 리베이스한다. 파일을 직접 고치는 스크립트도 쓸 수 있다. 커밋을 바꾸지 않고 검사만 하려면 `--ignore-changes`를 준다.
+
+```bash
+jj run -r 'trunk()..@' -j 4 -- ./scripts/format.sh
+```
+
+- **`jj util exec` alias** 검사 스크립트를 실행한 뒤 jj 명령을 부르는 alias를 만든다. 스크립트에는 `JJ_WORKSPACE_ROOT`가 넘어온다.
+
+```toml
+[aliases]
+ci   = ["util", "exec", "--", "bash", "-c", '~/.config/jj/hooks.sh ci "$@"', ""]
+push = ["util", "exec", "--", "bash", "-c", '~/.config/jj/hooks.sh push "$@"', ""]
+```
+
+  - `commit`처럼 내장 명령 이름으로는 alias를 만들 수 없다(`Cannot define an alias that overrides the built-in command 'commit'`). 그래서 그냥 `jj commit`을 치면 검사를 건너뛴다.
+  - husky hook을 옮길 때는 `git diff --cached` 대신 `jj diff -r @ --summary`로 바뀐 파일을 찾고, `git config user.email` 대신 `jj config get user.email`을 본다. jj는 다음 명령에서 작업 사본을 자동으로 스냅샷하므로 스크립트가 파일을 고친 뒤 `git add`할 필요가 없다.
+  - 브랜치 이름으로 커밋 메시지를 고치던 `prepare-commit-msg`는 jj에 "현재 브랜치"가 없어서 `heads(::@- & bookmarks())`로 가장 가까운 bookmark를 찾아 흉내 낸다. 커밋하기 전에 bookmark를 먼저 만들어 둬야 한다.
+- **push 래퍼** [jj-hooks](https://docs.rs/crate/jj-hooks/latest)처럼 `jj git push`를 감싸 pre-commit·prek·lefthook hook을 push 대상 커밋마다 임시 `git worktree`에서 실행하는 도구도 있다.
+
 ## 주의할 점
 
 - **모든 파일이 스냅샷된다** 명령을 실행할 때마다 작업 디렉터리 전체가 스냅샷되므로, `.gitignore`에 없는 파일은 모두 커밋에 들어간다. `.env` 같은 파일을 만들었다면 jj 명령을 실행하기 전에 무시 목록에 넣어야 한다. 이미 들어갔다면 `.gitignore`에 추가한 뒤 `jj file untrack <경로>`로 뺀다.
@@ -211,3 +253,5 @@ jj git push -c @-               # push-<change id> 이름의 bookmark를 자동�
 - <https://jj-vcs.github.io/jj/latest/git-comparison/>
 - <https://jj-vcs.github.io/jj/latest/revsets/>
 - <https://steveklabnik.github.io/jujutsu-tutorial/>
+- <https://github.com/jj-vcs/jj/issues/405>
+- <https://jj-vcs.github.io/jj/latest/FAQ/>

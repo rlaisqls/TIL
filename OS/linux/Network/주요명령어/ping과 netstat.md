@@ -124,7 +124,7 @@ Icmp:
 ...
 ```
 
-`-atp`를 사용하면 열려있는 포트와 데몬, 그리고 그 포트를 사용하는 프로그램에 대한 정ㅇ보를 상세히 확인할 수 있다.
+`-atp`를 사용하면 열려있는 포트와 데몬, 그리고 그 포트를 사용하는 프로그램에 대한 정보를 상세히 확인할 수 있다.
 ```bash
 $ netstat -atp
 (Not all processes could be identified, non-owned process info

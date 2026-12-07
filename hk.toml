@@ -1,2 +1,6 @@
 [hooks.pre-commit]
-run = ".scripts/generate-readme.sh"
+fix = true
+
+[hooks.pre-commit.steps.readme]
+glob = "**/*.md"
+fix = ".scripts/generate-readme.sh"
