@@ -41,7 +41,7 @@ typedef struct mpd_t {
 
 (`mpdecimal.h.in#L314-L321`)
 
-값은 `(-1)^sign × coefficient × 10^exp`다.
+값은 `(-1)^sign × coefficient × 10^exp`이다.
 
 | 필드 | 뜻 |
 |---|---|
@@ -52,7 +52,7 @@ typedef struct mpd_t {
 | `alloc` | `data`에 할당된 워드 수 |
 | `data` | 계수. 워드 하나가 0 ~ 10^19-1을 담는 little-endian 배열 |
 
-계수는 이진 bignum이 아니라 **10^19 진법**이다(`MPD_RADIX 10000000000000000000ULL`, `MPD_RDIGITS 19`, `mpdecimal.h.in#L102-L103`). 10^19는 2^64(약 1.8 × 10^19)보다 작은 가장 큰 10의 거듭제곱이라 64비트 워드에 꽉 차게 들어간다. 32비트 빌드는 같은 이유로 10^9를 쓴다.
+계수는 이진 bignum이 아니라 **10^19 진법**이다(`MPD_RADIX 10000000000000000000ULL`, `MPD_RDIGITS 19`, `mpdecimal.h.in#L102-L103`). 10^19는 2^64(약 1.8 × 10^19)보다 작은 가장 큰 10의 거듭제곱이라 64비트 워드에 꽉 차게 들어간다. 32비트 빌드는 같은 이유로 10^9를 사용한다.
 
 ```
 Decimal('12345678901234567890123')
@@ -137,7 +137,7 @@ Python의 기본 context(`prec=28, HALF_EVEN, Emax=999999`)는 libmpdec 쪽이 �
 | `MPD_ROUND_05UP` | 버린 뒤 마지막 자리가 0이나 5면 0에서 멀어지게 | 2 | -2 |
 | `MPD_ROUND_TRUNC` | 버림이지만 overflow 때 Infinity를 낸다 | | |
 
-`MPD_ROUND_TRUNC`는 스펙에 없는 libmpdec 전용 모드다. HALF_EVEN이 기본인 이유는 반올림 오차가 위아래로 고르게 퍼져 합계를 낼 때 치우침이 쌓이지 않기 때문이다.
+`MPD_ROUND_TRUNC`는 스펙에 없는 libmpdec 전용 모드이다. HALF_EVEN이 기본인 이유는 반올림 오차가 위아래로 고르게 퍼져 합계를 낼 때 치우침이 쌓이지 않기 때문이다.
 
 ## Status와 trap
 
@@ -160,7 +160,7 @@ API는 두 벌이다.
 - **quiet** (`mpd_qadd` 등, 이름에 `q`): `uint32_t *status`에 플래그를 OR만 하고 끝난다. `mpdecimal.c`의 함수가 전부 이쪽이다.
 - **signaling** (`mpd_add` 등): quiet 버전을 부른 뒤 `mpd_addstatus_raise`로 context의 `status`에 더하고, `traps`에 걸리는 플래그가 있으면 `mpd_traphandler`를 부른다(`mpsignal.c#L495-L500`, `context.c#L278-L285`). 기본 핸들러는 `raise(SIGFPE)`다(`context.c#L36-L40`).
 
-CPython은 quiet 버전만 쓴다. 매 연산 뒤 `dec_addstatus`가 status를 context에 더하고, trap된 플래그가 있으면 그에 맞는 Python 예외를 세운다([_decimal.c#L611-L639](https://github.com/python/cpython/blob/f81c03a673ae1c71ad18845b0407f26e6cf64159/Modules/_decimal/_decimal.c#L611-L639)). 플래그와 예외 클래스의 대응표는 [`signal_map_template`](https://github.com/python/cpython/blob/f81c03a673ae1c71ad18845b0407f26e6cf64159/Modules/_decimal/_decimal.c#L290-L301)에 있다. 여러 libmpdec 플래그(`Conversion_syntax`, `Division_impossible`, `Division_undefined`, `Invalid_context`, `Malloc_error`, ...)를 묶은 `MPD_IEEE_Invalid_operation`이 `decimal.InvalidOperation` 하나로 나간다. libmpdec의 trap handler 자리에는 아무것도 안 하는 `dec_traphandler`를 꽂아 둔다.
+CPython은 quiet 버전만 사용한다. 매 연산 뒤 `dec_addstatus`가 status를 context에 더하고, trap된 플래그가 있으면 그에 맞는 Python 예외를 세운다([_decimal.c#L611-L639](https://github.com/python/cpython/blob/f81c03a673ae1c71ad18845b0407f26e6cf64159/Modules/_decimal/_decimal.c#L611-L639)). 플래그와 예외 클래스의 대응표는 [`signal_map_template`](https://github.com/python/cpython/blob/f81c03a673ae1c71ad18845b0407f26e6cf64159/Modules/_decimal/_decimal.c#L290-L301)에 있다. 여러 libmpdec 플래그(`Conversion_syntax`, `Division_impossible`, `Division_undefined`, `Invalid_context`, `Malloc_error`, ...)를 묶은 `MPD_IEEE_Invalid_operation`이 `decimal.InvalidOperation` 하나로 나간다. libmpdec의 trap handler 자리에는 아무것도 안 하는 `dec_traphandler`를 꽂아 둔다.
 
 ```python
 >>> getcontext()
@@ -174,7 +174,7 @@ Decimal('Infinity')
 
 ## 연산의 공통 흐름
 
-연산은 대체로 "정확한 결과를 구한다 → `mpd_qfinalize`로 context에 맞춘다"의 두 단계다.
+연산은 대체로 "정확한 결과를 구한다 → `mpd_qfinalize`로 context에 맞춘다"의 두 단계이다.
 
 ```
 mpd_qadd(result, a, b, ctx, &status)
@@ -256,12 +256,12 @@ loop:
 
 - 진짜 값은 `r - ulp`와 `r + ulp` 사이 어딘가에 있다. 그 구간의 양 끝을 반올림한 결과가 같으면 구간 안의 어떤 값을 반올림해도 같다. 그래서 진짜 값을 몰라도 결과가 확정된다.
 - 경계에 가까울수록 반복이 늘지만, 대부분은 첫 번째 시도에서 끝난다.
-- `ln`, `log10`도 같은 루프를 돈다(`mpdecimal.c#L5121`, `#L5318`). 정수가 아닌 지수의 `pow`는 `exp(y·ln(x))`로 계산하면서 같은 전략을 쓴다(`_mpd_qpow_real`, `mpdecimal.c#L6799`).
+- `ln`, `log10`도 같은 루프를 돈다(`mpdecimal.c#L5121`, `#L5318`). 정수가 아닌 지수의 `pow`는 `exp(y·ln(x))`로 계산하면서 같은 전략을 사용한다(`_mpd_qpow_real`, `mpdecimal.c#L6799`).
 - `allcr = 0`이면 루프 없이 한 번 계산하고 끝난다. 이때는 오차가 1 ulp 미만이라는 것만 보장된다. Python은 항상 `allcr = 1`이다.
 
 ## 테스트
 
-스펙 작성자가 관리하는 **decTest** 파일이 표준 테스트 스위트다. 한 줄이 한 케이스다.
+스펙 작성자가 관리하는 **decTest** 파일이 표준 테스트 스위트이다. 한 줄이 한 케이스이다.
 
 ```
 precision:   9

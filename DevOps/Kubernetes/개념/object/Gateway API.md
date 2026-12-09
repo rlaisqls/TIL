@@ -207,7 +207,7 @@ Gateway API는 스펙이고, 실제 구현은 여러 프로젝트에서 제공�
 
 **Envoy Gateway**
 
-Envoy 프로젝트의 공식 Gateway API 구현체다. Istio 없이 Envoy만 사용하고 싶을 때 선택한다.
+Envoy 프로젝트의 공식 Gateway API 구현체이다. Istio 없이 Envoy만 사용하고 싶을 때 선택한다.
 
 - 장점: Envoy 생태계 활용, Istio보다 가벼움, 활발한 개발
 - 단점: 서비스 메시 기능 없음 (인그레스 전용)
@@ -223,7 +223,7 @@ eBPF 기반 네트워킹으로 주목받는 Cilium도 Gateway API를 지원한�
 
 **NGINX Gateway Fabric**
 
-NGINX 기반의 공식 Gateway API 구현체다. 기존 NGINX Ingress Controller와는 별개 프로젝트다.
+NGINX 기반의 공식 Gateway API 구현체이다. 기존 NGINX Ingress Controller와는 별개 프로젝트이다.
 
 - 장점: NGINX의 안정성과 성능, 익숙한 기술 스택
 - 단점: NGINX Ingress 대비 기능이 아직 부족

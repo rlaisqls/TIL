@@ -210,7 +210,7 @@ let result = using_x!(x + 1); // 호출자의 x(0)를 사용, result = 1
 - **attribute 매크로**: `#[my_attr]` 형태. 아이템 전체를 변환.
 - **function-like 매크로**: `my_macro!(...)` 형태지만 내부에서 `TokenStream`을 직접 조작.
 
-절차적 매크로는 `TokenStream`을 입력으로 받고 `TokenStream`을 반환하는 함수다. `TokenStream`은 Rust 소스 코드를 토큰 단위로 표현한 시퀀스로, 컴파일러가 렉싱 단계에서 생성한다.
+절차적 매크로는 `TokenStream`을 입력으로 받고 `TokenStream`을 반환하는 함수이다. `TokenStream`은 Rust 소스 코드를 토큰 단위로 표현한 시퀀스로, 컴파일러가 렉싱 단계에서 생성한다.
 
 개별 토큰은 `TokenTree` enum으로 표현된다.
 

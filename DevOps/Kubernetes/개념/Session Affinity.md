@@ -377,7 +377,7 @@ metadata:
     alb.ingress.kubernetes.io/target-group-attributes: stickiness.enabled=true,stickiness.lb_cookie.duration_seconds=3600
 ```
 
-이 경우 LB가 같은 클라이언트를 같은 노드로 보내고, Kubernetes Session Affinity가 같은 Pod로 보낸다. 두 레이어가 협력하는 구조다.
+이 경우 LB가 같은 클라이언트를 같은 노드로 보내고, Kubernetes Session Affinity가 같은 Pod로 보낸다. 두 레이어가 협력하는 구조이다.
 
 ### NodePort + 외부 LB 조합
 

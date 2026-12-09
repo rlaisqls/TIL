@@ -13,7 +13,7 @@ MinIO는 Tenant 접근 및 관리를 위한 다양한 방법을 제공한다.
 
 ## MinIO Console
 
-MinIO Console은 MinIO Tenant와 상호작용하기 위한 그래픽 사용자 인터페이스(GUI)다. MinIO Operator는 기본적으로 각 Tenant에 Console을 설치하고 구성한다.
+MinIO Console은 MinIO Tenant와 상호작용하기 위한 그래픽 사용자 인터페이스(GUI)이다. MinIO Operator는 기본적으로 각 Tenant에 Console을 설치하고 구성한다.
 
 ![image](https://github.com/rlaisqls/TIL/assets/81006587/48b6fbf5-4550-4189-b708-4d744108dc82)
 

@@ -28,7 +28,7 @@ if (seed_input != "tbd") {
 |                                    ---------- borrow later used here
 ```
 
-문자열 리터럴 `"{}"`는 `&'static str` 타입으로, 프로그램이 실행되는 동안 계속 살아있다. 그런데 `.to_string().as_str()`를 호출하면 먼저 힙에 할당된 `String`이 생성되고, 거기서 `&str` 참조를 얻는다. 이 `&str`은 원본 `String`이 살아있는 동안에만 유효한데, `String`이 해당 구문이 끝나면서 drop되기 때문에 참조가 무효화된다. borrow checker가 잡아내는 것이 바로 이 문제다.
+문자열 리터럴 `"{}"`는 `&'static str` 타입으로, 프로그램이 실행되는 동안 계속 살아있다. 그런데 `.to_string().as_str()`를 호출하면 먼저 힙에 할당된 `String`이 생성되고, 거기서 `&str` 참조를 얻는다. 이 `&str`은 원본 `String`이 살아있는 동안에만 유효한데, `String`이 해당 구문이 끝나면서 drop되기 때문에 참조가 무효화된다. borrow checker가 잡아내는 것이 바로 이 문제이다.
 
 ## 해결
 

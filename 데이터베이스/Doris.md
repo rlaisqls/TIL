@@ -51,7 +51,7 @@ Unique 테이블도 Segment는 불변이라 update를 제자리에서 할 수 �
 
 **Merge-on-Write(MoW)**: 쓸 때 합친다. 지금은 Unique 테이블의 기본값이다. `enable_unique_key_merge_on_write` 속성이 없으면 FE가 `"true"`를 넣는다([PropertyAnalyzer.java#L2186](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/fe/fe-core/src/main/java/org/apache/doris/common/util/PropertyAnalyzer.java#L2186)).
 
-- Segment마다 **primary key 인덱스**(키 → row id)와 그 위의 bloom filter를 같이 쓴다.
+- Segment마다 **primary key 인덱스**(키 → row id)와 그 위의 bloom filter를 같이 사용한다.
 - 새 행을 쓸 때 키마다 기존 Rowset들의 PK 인덱스를 찾는다([lookup_row_key](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/tablet/base_tablet.cpp#L519)). 먼저 bloom filter로 없는 키를 빠르게 거르고, 있을 수도 있으면 인덱스에서 seek한다([segment.cpp#L1290-L1297](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/segment/segment.cpp#L1290-L1297)).
 - 찾으면 **옛 행의 위치**를 delete bitmap에 표시한다([base_tablet.cpp#L889-L891](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/tablet/base_tablet.cpp#L889-L891)). sequence column이 있고 옛 행의 sequence 값이 더 크면, 반대로 **새 행**을 표시한다([#L815-L834](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/tablet/base_tablet.cpp#L817-L834)).
 - 읽을 때는 병합 없이 Segment를 그대로 읽고(`_direct_next_block`, Duplicate와 같은 경로), 읽을 행 집합에서 bitmap만 뺀다(`_row_bitmap -= delete_bitmap`)([segment_iterator.cpp#L838-L842](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/segment/segment_iterator.cpp#L838-L842)). 그래서 value 컬럼 조건 pushdown, zone map, inverted index를 다 쓸 수 있다.
@@ -77,13 +77,13 @@ SELECT * FROM users WHERE name = 'a'
 - 병합 전에 `name = 'a'`로 먼저 거르면 `[3-3]`의 행이 빠지고 `[2-2]`의 옛 행만 남아 잘못된 결과가 나온다. 그래서 MoR은 value 조건을 병합 뒤에야 적용할 수 있다. 결국 키 순서 병합 + 전체 읽기를 매 쿼리마다 한다.
 - bitmap은 "이 행은 마지막이 아니다"라는 대조 결과를 쓸 때 **한 번만 계산해서 저장**해 둔 것이다. 그러면 읽을 때는 행 하나하나를 독립적으로 판단할 수 있다. `[2-2]`의 row가 bitmap에 있으니 버리면 되고, 다른 Rowset을 볼 필요가 없다. 그래서 Segment별로 병렬로 읽고, 조건을 먼저 걸고, 인덱스로 건너뛸 수 있다.
 
-즉 "마지막만 유효"라는 규칙은 둘 다 같다. 그 규칙을 판정하는 비용을 매 읽기마다 내느냐(MoR), 쓸 때 한 번 내고 결과를 bitmap으로 남기느냐(MoW)의 차이다. 읽기가 쓰기보다 훨씬 많은 OLAP에서는 후자가 이득이라 기본값이 MoW다.
+즉 "마지막만 유효"라는 규칙은 둘 다 같다. 그 규칙을 판정하는 비용을 매 읽기마다 내느냐(MoR), 쓸 때 한 번 내고 결과를 bitmap으로 남기느냐(MoW)의 차이다. 읽기가 쓰기보다 훨씬 많은 OLAP에서는 후자가 이득이라 기본값이 MoW이다.
 
 **delete bitmap의 구조와 저장 위치**
 
 키는 `(rowset_id, segment_id, version)`, 값은 그 Segment에서 지워진 row id들의 roaring bitmap이다([tablet_meta.h#L469-L494](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/tablet/tablet_meta.h#L475-L494)). 주석의 예: 버전 `[1,1]`인 rowset 1의 segment 1, row 1에 `key1`이 있다. 버전 `[2,2]` 적재에 `key1`이 또 오면 `{1, 1, 2} -> {1}`이 기록된다. "rowset 1·segment 1의 row 1은 버전 2에서 덮어써졌다"는 뜻이다.
 
-- **version이 키에 들어 있는 이유**: 읽을 때 읽을 버전 이하의 bitmap만 합쳐서 쓴다(`get_agg({rowset, seg, version})`)([beta_rowset_reader.cpp#L165-L178](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/rowset/beta_rowset_reader.cpp#L165-L178)). 그래서 버전 1을 읽는 쿼리에는 버전 2의 덮어쓰기가 보이지 않는다. 일종의 MVCC다.
+- **version이 키에 들어 있는 이유**: 읽을 때 읽을 버전 이하의 bitmap만 합쳐서 사용한다(`get_agg({rowset, seg, version})`)([beta_rowset_reader.cpp#L165-L178](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/rowset/beta_rowset_reader.cpp#L165-L178)). 그래서 버전 1을 읽는 쿼리에는 버전 2의 덮어쓰기가 보이지 않는다. 일종의 MVCC이다.
 - **저장 위치**: shared-nothing에서는 tablet meta(`TabletMetaPB.delete_bitmap`, `DeleteBitmapPB`)에 들어가 BE의 RocksDB에 저장된다([olap_file.proto#L831-L837](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/gensrc/proto/olap_file.proto#L831-L837)). cloud 모드에서는 FDB에 저장된다. 키 형식은 두 가지다([keys.h#L51](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/cloud/src/meta-store/keys.h#L51), [#L111](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/cloud/src/meta-store/keys.h#L111)).
   - v1: `"delete_bitmap" ${tablet_id} ${rowset_id} ${version} ${segment_id}` → roaring bitmap
   - v2: `"delete_bitmap" ${tablet_id} ${rowset_id}` → `DeleteBitmapStoragePB`
@@ -153,12 +153,12 @@ CDC는 같은 키의 이벤트가 순서가 뒤바뀌어 도착할 수 있다. �
 
 tablet(버킷 하나)의 데이터는 Rowset 단위로 쌓이고, Rowset은 **버전 구간**으로 부른다.
 
-- tablet을 만들면 버전 `[0-1]`인 빈 초기 Rowset 하나가 생긴다. 0번과 1번 두 개가 있는 게 아니라 0~1을 덮는 Rowset 하나다. `Tablet::create_initial_rowset(req_version)`이 `Version version(0, req_version)`으로 만들고, `req_version`은 1 이상이어야 한다([tablet.cpp#L1971-L1976](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/tablet/tablet.cpp#L1971-L1976)). 새 파티션의 visible version이 1이라 `[0-1]`이 된다.
-- 적재 한 번이 Rowset 하나, 버전 하나다. 그래서 `[2-2]`, `[3-3]`, `[4-4]`... 순으로 쌓인다.
+- tablet을 만들면 버전 `[0-1]`인 빈 초기 Rowset 하나가 생긴다. 0번과 1번 두 개가 있는 게 아니라 0~1을 덮는 Rowset 하나이다. `Tablet::create_initial_rowset(req_version)`이 `Version version(0, req_version)`으로 만들고, `req_version`은 1 이상이어야 한다([tablet.cpp#L1971-L1976](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/tablet/tablet.cpp#L1971-L1976)). 새 파티션의 visible version이 1이라 `[0-1]`이 된다.
+- 적재 한 번이 Rowset 하나, 버전 하나이다. 그래서 `[2-2]`, `[3-3]`, `[4-4]`... 순으로 쌓인다.
 - compaction으로 합쳐지면 이름이 구간이 된다. `[2-2]`부터 `[20-20]`까지 합치면 `[2-20]`이다.
-- 쿼리가 "버전 40까지"를 읽으면 `[0-20] + [21-40]`처럼 구간을 이어 붙인 경로를 찾아서 읽는다. 경로에 Rowset이 많을수록 merge할 게 많아서 느려진다. 이 정도를 나타내는 게 compaction score다.
+- 쿼리가 "버전 40까지"를 읽으면 `[0-20] + [21-40]`처럼 구간을 이어 붙인 경로를 찾아서 읽는다. 경로에 Rowset이 많을수록 merge할 게 많아서 느려진다. 이 정도를 나타내는 게 compaction score이다.
 
-Rowset 메타에는 그 Rowset을 쓸 때의 스키마(schema_version)도 같이 저장된다. `ADD/DROP COLUMN`(light schema change)은 FE 메타만 바꾸고, 옛 Rowset은 컬럼 unique id로 매핑해서 읽는다. 실제로 컬럼이 물리적으로 추가되거나 지워지는 건 compaction이 최신 스키마로 다시 쓸 때다.
+Rowset 메타에는 그 Rowset을 쓸 때의 스키마(schema_version)도 같이 저장된다. `ADD/DROP COLUMN`(light schema change)은 FE 메타만 바꾸고, 옛 Rowset은 컬럼 unique id로 매핑해서 읽는다. 실제로 컬럼이 물리적으로 추가되거나 지워지는 건 compaction이 최신 스키마로 다시 쓸 때이다.
 
 ## 인덱스와 Rollup
 
@@ -175,9 +175,9 @@ Segment를 읽을 때는 "읽을 행" bitmap을 전체로 시작해서 인덱스
 
 ([segment_iterator.cpp#L705-L743](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/segment/segment_iterator.cpp#L705-L743), [#L937](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/segment/segment_iterator.cpp#L937))
 
-**prefix 인덱스**는 정렬 키 앞부분으로 만드는 sparse 인덱스다. 앞 36바이트, 최대 3개 컬럼까지만 쓴다([FeConstants.java#L34-L35](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/fe/fe-core/src/main/java/org/apache/doris/common/FeConstants.java#L34-L35)). 그래서 `WHERE`가 정렬 키의 **앞쪽 컬럼**을 걸 때만 효과가 있다. `DUPLICATE KEY(ts, uid)` 테이블에 `WHERE uid = 7`이면 prefix 인덱스를 못 쓴다.
+**prefix 인덱스**는 정렬 키 앞부분으로 만드는 sparse 인덱스이다. 앞 36바이트, 최대 3개 컬럼까지만 사용한다([FeConstants.java#L34-L35](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/fe/fe-core/src/main/java/org/apache/doris/common/FeConstants.java#L34-L35)). 그래서 `WHERE`가 정렬 키의 **앞쪽 컬럼**을 걸 때만 효과가 있다. `DUPLICATE KEY(ts, uid)` 테이블에 `WHERE uid = 7`이면 prefix 인덱스를 사용하지 못한다.
 
-**inverted index**는 Segment마다 "컬럼 값 → row id 목록"을 따로 만들어 둔 것이다(`INDEX idx(msg) USING INVERTED`). 정렬 순서와 상관없이 아무 컬럼에나 걸 수 있다. 결과 row id bitmap을 읽을 행 bitmap과 AND해서, 걸리는 행이 없는 페이지는 아예 읽지 않는다. `MATCH_ANY` 같은 전문 검색뿐 아니라 `=`, `IN`, 범위 조건에도 쓴다. 데이터를 중복 저장하지 않으므로 view나 별도 테이블 없이 비정렬 컬럼 조회를 빠르게 하는 수단이다.
+**inverted index**는 Segment마다 "컬럼 값 → row id 목록"을 따로 만들어 둔 것이다(`INDEX idx(msg) USING INVERTED`). 정렬 순서와 상관없이 아무 컬럼에나 걸 수 있다. 결과 row id bitmap을 읽을 행 bitmap과 AND해서, 걸리는 행이 없는 페이지는 아예 읽지 않는다. `MATCH_ANY` 같은 전문 검색뿐 아니라 `=`, `IN`, 범위 조건에도 사용한다. 데이터를 중복 저장하지 않으므로 view나 별도 테이블 없이 비정렬 컬럼 조회를 빠르게 하는 수단이다.
 
 **Rollup(동기 materialized view)**은 특정 컬럼만 골라 **다른 정렬 키**로 중복 저장하는 기능이다.
 
@@ -193,11 +193,11 @@ ALTER TABLE events ADD ROLLUP r_uid (uid, ts, event_type);
   2. 비동기 MV와 같은 MV 재작성 규칙으로, 쿼리를 그 MV로 바꿔 쓸 수 있는지 본다. 필요한 컬럼이 다 있어야 하고 조건이나 집계를 보정할 수 있어야 한다. 바꿔 쓸 수 있으면 대안 plan으로 memo에 들어간다.
   3. 대안들 중 비용(CBO)이 가장 낮은 걸 고른다.
 - 비용 모델이 rollup을 구분하는 기준은 생각보다 단순하다([CostModel.java#L119-L152](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/fe/fe-core/src/main/java/org/apache/doris/nereids/cost/CostModel.java#L119-L152), [#L178-L202](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/fe/fe-core/src/main/java/org/apache/doris/nereids/cost/CostModel.java#L178-L202)).
-  - scan 비용은 **행 수**다. 읽는 컬럼 수는 들어가지 않는다. 그래서 집계 MV처럼 행 수가 줄어드는 index가 확실히 유리하다. Aggregate 모델 index에는 작은 보너스도 있다.
+  - scan 비용은 **행 수**이다. 읽는 컬럼 수는 들어가지 않는다. 그래서 집계 MV처럼 행 수가 줄어드는 index가 확실히 유리하다. Aggregate 모델 index에는 작은 보너스도 있다.
   - 컬럼만 줄이고 순서를 바꾼 Duplicate rollup은 행 수가 원본과 같아서 scan 비용이 같다. 차이는 filter 비용에서 난다. index의 정렬 키 앞에서부터, `컬럼 비교연산 상수` 형태 조건에 걸린 컬럼이 연속으로 몇 개인지 센다. 그 개수만큼 filter 비용을 깎는다. 즉 **prefix가 조건에 맞는 rollup이 이긴다**. 여기서 "prefix"는 앞쪽 key 컬럼 전부이고, BE prefix 인덱스의 36바이트 제한은 반영하지 않는다([MaterializedIndexMeta.java#L178-L188](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/fe/fe-core/src/main/java/org/apache/doris/catalog/MaterializedIndexMeta.java#L178-L188)).
   - `USE_MV` 힌트를 주면 그 index의 비용을 음의 무한대로 만들어 강제로 고르게 한다.
   - 위 예에서 `SELECT event_type FROM events WHERE uid = 7`은 `r_uid`의 첫 key가 `uid`라 filter 비용이 깎여 `r_uid`를 고른다. 반면 조건 없이 `SELECT uid FROM events`만 하면 행 수가 같으니 비용에 차이가 없다. "컬럼이 적어서" 고르는 게 아니라는 점에 주의.
-- Aggregate처럼 집계까지 미리 해 둘 수도 있다(`CREATE MATERIALIZED VIEW ... AS SELECT uid, SUM(pv) ... GROUP BY uid`). 지금은 이게 동기 MV이고, rollup은 그 특수한 경우(집계 없이 컬럼과 순서만 바꾼 것)다.
+- Aggregate처럼 집계까지 미리 해 둘 수도 있다(`CREATE MATERIALIZED VIEW ... AS SELECT uid, SUM(pv) ... GROUP BY uid`). 지금은 이게 동기 MV이고, rollup은 그 특수한 경우(집계 없이 컬럼과 순서만 바꾼 것)이다.
 - 여러 테이블 조인 결과를 주기적으로 갱신하는 **비동기 MV**(`CREATE MATERIALIZED VIEW ... BUILD ... REFRESH ...`)는 다른 기능이다. 별도 테이블로 생기고 원본과 시차가 있다.
 
 | | 중복 저장 | 정렬 바꾸기 | 컬럼 줄이기 | 쓰기 비용 |
@@ -274,7 +274,7 @@ Duplicate 테이블은 큰 Rowset을 base에서도 빼 준다. 입력에 delete 
 
 ### time_series 정책
 
-append-only 로그 테이블에는 `"compaction_policy" = "time_series"`를 쓴다. 미병합 데이터가 `time_series_compaction_goal_size_mbytes`(1GB)를 넘거나, 파일이 2000개를 넘거나, 1시간이 지나면 합친다([cumulative_compaction_time_series_policy.cpp#L100](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/compaction/cumulative_compaction_time_series_policy.cpp#L100)). compaction이 끝나면 크기와 상관없이 point를 output 뒤로 옮긴다. 즉 결과를 바로 승격한다([#L434-L450](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/compaction/cumulative_compaction_time_series_policy.cpp#L434-L450)).
+append-only 로그 테이블에는 `"compaction_policy" = "time_series"`를 사용한다. 미병합 데이터가 `time_series_compaction_goal_size_mbytes`(1GB)를 넘거나, 파일이 2000개를 넘거나, 1시간이 지나면 합친다([cumulative_compaction_time_series_policy.cpp#L100](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/compaction/cumulative_compaction_time_series_policy.cpp#L100)). compaction이 끝나면 크기와 상관없이 point를 output 뒤로 옮긴다. 즉 결과를 바로 승격한다([#L434-L450](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/compaction/cumulative_compaction_time_series_policy.cpp#L434-L450)).
 
 base compaction은 **delete 버전이 있을 때만** 돈다. base score 계산에서 time_series면 `(base_rowset_exist && has_delete) ? score : 0`을 돌려준다([tablet.cpp#L1156-L1160](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/tablet/tablet.cpp#L1156-L1160)). 로그는 업데이트가 없으니 base를 다시 쓸 이유가 없고, delete predicate를 적용할 때만 필요하다.
 
@@ -295,7 +295,7 @@ Vector처럼 작은 배치를 자주 보내면 적재마다 Rowset과 버전이 
               └ 커밋 조건: group_commit_interval_ms(10초) 또는 group_commit_data_bytes(128MB)
 ```
 
-켜는 방법은 세 가지다.
+켜는 방법은 세 가지이다.
 
 - Stream Load: HTTP 헤더 `group_commit: async_mode | sync_mode | off_mode`([http_common.h#L72](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/service/http/http_common.h#L72), [stream_load.cpp#L982-L1015](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/service/http/action/stream_load.cpp#L982-L1015)). 헤더가 없으면 테이블 속성을 따른다.
 - 테이블 속성: `"group_commit_mode"`. 기본값은 `off_mode`다([PropertyAnalyzer.java#L2051-L2066](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/fe/fe-core/src/main/java/org/apache/doris/common/util/PropertyAnalyzer.java#L2051-L2066)). `group_commit_interval_ms`, `group_commit_data_bytes`도 테이블마다 바꿀 수 있다.
@@ -324,9 +324,9 @@ Vector처럼 작은 배치를 자주 보내면 적재마다 Rowset과 버전이 
 - 실패한 replay는 최대 10번까지 5초 기준 지수 backoff로, 그 뒤로는 1800초씩 늘려 가며 다시 시도한다([wal_table.cpp#L167-L177](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/load/group_commit/wal/wal_table.cpp#L167-L177)). 테이블의 WAL이 `group_commit_max_wal_num_per_table`(10)개 이상 쌓였고 마지막 replay가 실패한 상태면, 새 async 적재를 `Too many group commit async WALs`로 거부한다([group_commit_mgr.cpp#L325-L341](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/load/group_commit/group_commit_mgr.cpp#L325-L341)).
 - WAL은 그 BE의 로컬 디스크에 있다. BE가 디스크째 사라지면 async로 응답했지만 아직 커밋되지 않은 데이터도 같이 사라진다고 봐야 한다(코드 구조에서 추론, cloud 모드에서 따로 다루는 코드는 못 찾았다).
 
-**Label과 같이 못 쓴다**
+**Label과 같이 사용하지 못한다**
 
-맨 위에서 "같은 Label로 재시도하면 거부되어 중복이 생기지 않는다"고 했는데, group commit에서는 이게 성립하지 않는다. Stream Load에 `label`과 `group_commit` 헤더를 같이 주면 `label and group_commit can't be set at the same time`으로 거부한다. chunked 전송이면 label을 비운다([stream_load.cpp#L958-L975](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/service/http/action/stream_load.cpp#L958-L975)). label은 내부 group commit의 것만 남는다([group_commit_block_sink_operator.cpp#L230](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/exec/operator/group_commit_block_sink_operator.cpp#L230)). 그래서 클라이언트가 타임아웃 뒤 재전송하면 중복될 수 있다. 중복이 문제라면 Unique 테이블로 키 중복을 흡수하거나, AutoMQ + Routine Load 경로를 쓴다.
+맨 위에서 "같은 Label로 재시도하면 거부되어 중복이 생기지 않는다"고 했는데, group commit에서는 이게 성립하지 않는다. Stream Load에 `label`과 `group_commit` 헤더를 같이 주면 `label and group_commit can't be set at the same time`으로 거부한다. chunked 전송이면 label을 비운다([stream_load.cpp#L958-L975](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/service/http/action/stream_load.cpp#L958-L975)). label은 내부 group commit의 것만 남는다([group_commit_block_sink_operator.cpp#L230](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/exec/operator/group_commit_block_sink_operator.cpp#L230)). 그래서 클라이언트가 타임아웃 뒤 재전송하면 중복될 수 있다. 중복이 문제라면 Unique 테이블로 키 중복을 흡수하거나, AutoMQ + Routine Load 경로를 사용한다.
 
 **group commit이 적용되지 않는 경우**
 
@@ -337,7 +337,7 @@ Vector처럼 작은 배치를 자주 보내면 적재마다 Rowset과 버전이 
 
 ## Cloud 모드: compaction과 delete bitmap
 
-shared-nothing에서는 tablet의 주인이 BE 하나라서, compaction과 publish를 BE 프로세스 안의 lock(`rowset_update_lock`)으로 직렬화하고 결과를 로컬 tablet meta에 저장하면 됐다. cloud 모드는 BE가 stateless다. 같은 tablet을 여러 BE가 만질 수 있으므로 이 조정을 **meta-service(FDB)**가 대신한다.
+shared-nothing에서는 tablet의 주인이 BE 하나라서, compaction과 publish를 BE 프로세스 안의 lock(`rowset_update_lock`)으로 직렬화하고 결과를 로컬 tablet meta에 저장하면 됐다. cloud 모드는 BE가 stateless이다. 같은 tablet을 여러 BE가 만질 수 있으므로 이 조정을 **meta-service(FDB)**가 대신한다.
 
 **compaction 작업 잡기: job + lease**
 
@@ -372,7 +372,7 @@ MoW에서 적재와 compaction이 bitmap을 동시에 고치지 못하게 FDB에
 
 - 적재: FE가 publish 전에 lock을 잡고, txn commit 때 `lock_id == txn_id`인지 확인한 다음 lock을 푼다.
 - compaction: 옛 버전 bitmap 변환은 lock 없이 해 둔다. 그다음 lock을 잡고, Rowset을 다시 동기화해 그사이 늘어난 증분만 계산하고, `commit_tablet_job`에서 lock을 푼다([cloud_tablet.cpp#L1434-L1491](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/cloud/cloud_tablet.cpp#L1434-L1491)).
-- lock 만료는 10초(`delete_bitmap_lock_expiration_seconds`)다. 그 안에 끝내지 못해 적재가 lock을 가져가면 compaction 커밋이 `LOCK_EXPIRED`로 실패한다([meta_service_job.cpp#L672-L698](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/cloud/src/meta-service/meta_service_job.cpp#L672-L698)). compaction은 이 lock을 갱신하지 않는다. lease 갱신(`LEASE`)은 job 키의 lease만 고치고 lock은 건드리지 않는다([meta_service_job.cpp#L1113-L1127](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/cloud/src/meta-service/meta_service_job.cpp#L1113-L1127)). BE의 lock 관련 호출도 잡기(`get_delete_bitmap_update_lock`)와 풀기 두 가지뿐이다. 그 대신 lock을 **마지막 순간에만** 잡는다. 무거운 병합과 옛 bitmap 변환이 다 끝난 다음, 증분 계산 직전에 잡는다([cloud_tablet.cpp#L1432-L1435](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/cloud/cloud_tablet.cpp#L1432-L1435)). 그래서 lock을 쥐는 구간이 짧고, 10초 만료로 충분하다는 설계다. 잡을 때 `LOCK_CONFLICT`가 나면 BE가 backoff하며 재시도한다([cloud_meta_mgr.cpp#L2331-L2360](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/cloud/cloud_meta_mgr.cpp#L2331-L2360)).
+- lock 만료는 10초(`delete_bitmap_lock_expiration_seconds`)이다. 그 안에 끝내지 못해 적재가 lock을 가져가면 compaction 커밋이 `LOCK_EXPIRED`로 실패한다([meta_service_job.cpp#L672-L698](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/cloud/src/meta-service/meta_service_job.cpp#L672-L698)). compaction은 이 lock을 갱신하지 않는다. lease 갱신(`LEASE`)은 job 키의 lease만 고치고 lock은 건드리지 않는다([meta_service_job.cpp#L1113-L1127](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/cloud/src/meta-service/meta_service_job.cpp#L1113-L1127)). BE의 lock 관련 호출도 잡기(`get_delete_bitmap_update_lock`)와 풀기 두 가지뿐이다. 그 대신 lock을 **마지막 순간에만** 잡는다. 무거운 병합과 옛 bitmap 변환이 다 끝난 다음, 증분 계산 직전에 잡는다([cloud_tablet.cpp#L1432-L1435](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/cloud/cloud_tablet.cpp#L1432-L1435)). 그래서 lock을 쥐는 구간이 짧고, 10초 만료로 충분하다는 설계이다. 잡을 때 `LOCK_CONFLICT`가 나면 BE가 backoff하며 재시도한다([cloud_meta_mgr.cpp#L2331-L2360](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/cloud/cloud_meta_mgr.cpp#L2331-L2360)).
 
 `delete_bitmap_pending ${tablet_id}`는 적재가 써 둔 bitmap 키 목록이다. 적재가 실패하거나 재시도하면, 다음 bitmap 갱신 때 이 목록을 보고 옛 시도가 남긴 키를 지운다. compaction은 이걸 남기지 않는다. 주석: *"no need to record pending key for compaction, because delete bitmap will attach to new rowset"*([meta_service.cpp#L4445](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/cloud/src/meta-service/meta_service.cpp#L4445)).
 
@@ -385,13 +385,13 @@ MoW에서 적재와 compaction이 bitmap을 동시에 고치지 못하게 FDB에
 
 ([cloud.proto#L2031-L2035](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/gensrc/proto/cloud.proto#L2031-L2035), [keys.h#L51](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/cloud/src/meta-store/keys.h#L51), [#L111](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/cloud/src/meta-store/keys.h#L111))
 
-BE 설정 `delete_bitmap_store_write_version`/`read_version`으로 고르고(1 = v1, 2 = v2, 3 = 둘 다), 기본값은 1이다. 코드에서 확인한 v2의 필요성은 하나다. 인스턴스가 versioned write/read를 켜면 meta-service가 v1 읽기·쓰기를 거부한다([meta_service.cpp#L4339-L4344](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/cloud/src/meta-service/meta_service.cpp#L4339-L4344)). versioned write란 메타 키를 `0x03` 키 공간에 쓰는 것이다. 이 공간의 키에는 FDB versionstamp(커밋 시각에 해당)가 붙어서 같은 키의 여러 버전이 남는다([keys.h#L92-L111](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/cloud/src/meta-store/keys.h#L92-L111)). 같은 키 목록에 `snapshot_data_migrator`, `snapshot_chain_compactor` 같은 job이 있는 걸 보면, 메타데이터 스냅샷(특정 시점 복원)을 위한 공간으로 보인다. v1 bitmap 키는 `0x01` 단일 버전 공간에 있고 version·segment마다 키가 따로라서 이 방식에 맞지 않는다. 그래서 Rowset당 값 하나인 v2를 새로 만든 것으로 보인다. 스냅샷 용도와 FDB 값 크기 제한(큰 값은 파일로 빼기)이 동기라는 건 키 구성과 코드에서 추론한 것이고, 설계 문서로 확인하지는 못했다.
+BE 설정 `delete_bitmap_store_write_version`/`read_version`으로 고르고(1 = v1, 2 = v2, 3 = 둘 다), 기본값은 1이다. 코드에서 확인한 v2의 필요성은 하나이다. 인스턴스가 versioned write/read를 켜면 meta-service가 v1 읽기·쓰기를 거부한다([meta_service.cpp#L4339-L4344](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/cloud/src/meta-service/meta_service.cpp#L4339-L4344)). versioned write란 메타 키를 `0x03` 키 공간에 쓰는 것이다. 이 공간의 키에는 FDB versionstamp(커밋 시각에 해당)가 붙어서 같은 키의 여러 버전이 남는다([keys.h#L92-L111](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/cloud/src/meta-store/keys.h#L92-L111)). 같은 키 목록에 `snapshot_data_migrator`, `snapshot_chain_compactor` 같은 job이 있는 걸 보면, 메타데이터 스냅샷(특정 시점 복원)을 위한 공간으로 보인다. v1 bitmap 키는 `0x01` 단일 버전 공간에 있고 version·segment마다 키가 따로라서 이 방식에 맞지 않는다. 그래서 Rowset당 값 하나인 v2를 새로 만든 것으로 보인다. 스냅샷 용도와 FDB 값 크기 제한(큰 값은 파일로 빼기)이 동기라는 건 키 구성과 코드에서 추론한 것이고, 설계 문서로 확인하지는 못했다.
 
 **읽을 때**: BE는 Rowset을 동기화할 때 MoW tablet이면 delete bitmap도 받아 메모리의 tablet bitmap에 합친다. 자기가 publish하면서 계산한 bitmap은 캐시에서 재사용하고, 나머지는 meta-service에서 증분만 받아 온다([cloud_meta_mgr.cpp#L896-L917](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/cloud/cloud_meta_mgr.cpp#L896-L917), [cloud_meta_mgr.cpp#L1227-L1252](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/cloud/cloud_meta_mgr.cpp#L1227-L1252)).
 
 ## Cloud 모드: file cache
 
-cloud 모드에서 Segment는 S3에 있고 BE는 stateless다. 매번 S3를 읽으면 느리므로 BE마다 로컬 디스크에 **file cache**를 둔다. cloud 모드의 읽기 성능은 사실상 이 캐시의 hit 여부가 정한다.
+cloud 모드에서 Segment는 S3에 있고 BE는 stateless이다. 매번 S3를 읽으면 느리므로 BE마다 로컬 디스크에 **file cache**를 둔다. cloud 모드의 읽기 성능은 사실상 이 캐시의 hit 여부가 정한다.
 
 - 파일을 `file_cache_each_block_size`(1MB) 블록으로 나눠 캐시한다([config.cpp#L1256](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/common/config.cpp#L1256)). miss면 S3에서 그 범위를 읽고 블록을 채운다.
 - 위치와 크기는 `file_cache_path`(기본 `${DORIS_HOME}/file_cache`)에 JSON으로 디스크마다 `total_size`와 큐 비율을 적는다([config.cpp#L1242-L1255](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/common/config.cpp#L1242-L1255)).
@@ -412,7 +412,7 @@ compaction이 input을 읽을 때는 `reader_type != READER_QUERY`라 DISPOSABLE
 
 **쓸 때도 채운다**
 
-적재와 compaction이 S3에 쓸 때 캐시에도 같이 쓴다(`enable_file_cache_write_from_s3_file_writer`, 기본 true)([config.cpp#L1241](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/common/config.cpp#L1241)). 그래서 방금 적재한 데이터는 첫 쿼리부터 hit다. compaction output은 규칙이 따로 있다([compaction.cpp#L2603-L2641](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/compaction/compaction.cpp#L2603-L2641)).
+적재와 compaction이 S3에 쓸 때 캐시에도 같이 쓴다(`enable_file_cache_write_from_s3_file_writer`, 기본 true)([config.cpp#L1241](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/common/config.cpp#L1241)). 그래서 방금 적재한 데이터는 첫 쿼리부터 hit이다. compaction output은 규칙이 따로 있다([compaction.cpp#L2603-L2641](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/compaction/compaction.cpp#L2603-L2641)).
 
 - cumulative output은 항상 캐시에 쓴다. 최근 데이터라 곧 읽힐 가능성이 높고, input의 캐시는 위 이유로 쓸모가 없어진다.
 - base output은 `enable_file_cache_keep_base_compaction_output`(기본 false)을 켰거나, input 중 캐시에 있던 비율이 0.7을 넘을 때만 쓴다. 차갑던 옛 데이터를 합친 결과로 캐시를 채우지 않으려는 것이다.
@@ -424,7 +424,7 @@ compaction이 input을 읽을 때는 `reader_type != READER_QUERY`라 DISPOSABLE
 
 **warm-up**
 
-compute group마다 캐시가 따로다. 새 group이나 캐시가 빈 BE는 첫 쿼리들이 전부 S3로 간다. 그래서 미리 채운다([DorisParser.g4#L755-L761](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/fe/fe-sql-parser/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4#L755-L761)).
+compute group마다 캐시를 따로 둔다. 새 group이나 캐시가 빈 BE는 첫 쿼리들이 전부 S3로 간다. 그래서 미리 채운다([DorisParser.g4#L755-L761](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/fe/fe-sql-parser/src/main/antlr4/org/apache/doris/nereids/DorisParser.g4#L755-L761)).
 
 ```sql
 WARM UP COMPUTE GROUP dst WITH COMPUTE GROUP src;          -- src의 hotspot을 dst로
@@ -487,7 +487,7 @@ Segment는 불변이다. 한 번 쓴 파일은 고치지 않고, compaction이 �
 | 테이블 | DELETE가 만드는 것 |
 |---|---|
 | Duplicate, Aggregate, Unique MoR | **delete predicate**: 조건문만 담은 빈 Rowset |
-| Unique MoW(기본) | **delete sign 행**: 지울 행을 찾아 `__DORIS_DELETE_SIGN__ = 1`로 다시 적재한다([#L544-L545](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/DeleteFromCommand.java#L544-L545)). `enable_mow_light_delete`를 켜면 MoW도 predicate 방식을 쓴다 |
+| Unique MoW(기본) | **delete sign 행**: 지울 행을 찾아 `__DORIS_DELETE_SIGN__ = 1`로 다시 적재한다([#L544-L545](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/DeleteFromCommand.java#L544-L545)). `enable_mow_light_delete`를 켜면 MoW도 predicate 방식을 사용한다 |
 
 Aggregate와 Unique MoR은 delete predicate에 key 컬럼만 쓸 수 있다. value 컬럼은 여러 Rowset에 걸쳐 아직 합쳐지지 않은 값이라, 조건을 걸면 결과가 합치는 시점에 따라 달라지기 때문이다([#L378-L392](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/fe/fe-core/src/main/java/org/apache/doris/nereids/trees/plans/commands/DeleteFromCommand.java#L378-L392)).
 
@@ -525,7 +525,7 @@ cumulative는 delete predicate를 **적용하지 않는다**. compaction reader�
 3. 입력이 비었는데 delete를 만났으므로 point를 `delete 버전 + 1 = 4`로 올린다. 주석: *"we meet a delete version, should increase the cumulative point to let base compaction handle the delete version"*([cumulative_compaction.cpp#L210-L224](https://github.com/apache/doris/blob/eb7a508d5e29bef12d616ea1084d1367b9e16354/be/src/storage/compaction/cumulative_compaction.cpp#L210-L224)).
 4. 이제 `[2-2]`와 `[3-3]`은 base 영역이고, cumulative는 `[4-4]`부터 다시 쌓인다.
 
-앞에 Rowset이 여러 개 있었다면(`[2-2]`, `[3-3]`, `[4-4: delete]`) `[2-3]`으로 합친 뒤 point를 그 뒤로 옮긴다. 다음 라운드에서 delete Rowset을 건너뛰면서 point가 또 넘어간다. 어느 쪽이든 `uid = 7`인 행은 **아직 파일에 그대로 있다**. 쿼리 때 필터로 가려질 뿐이고, 실제로 사라지는 건 base compaction이 `[0-1]`부터 delete 버전까지를 한꺼번에 다시 쓸 때다. (`enable_delete_when_cumu_compaction`을 켜면 cumulative도 predicate를 적용하지만 기본값은 `false`다.)
+앞에 Rowset이 여러 개 있었다면(`[2-2]`, `[3-3]`, `[4-4: delete]`) `[2-3]`으로 합친 뒤 point를 그 뒤로 옮긴다. 다음 라운드에서 delete Rowset을 건너뛰면서 point가 또 넘어간다. 어느 쪽이든 `uid = 7`인 행은 **아직 파일에 그대로 있다**. 쿼리 때 필터로 가려질 뿐이고, 실제로 사라지는 건 base compaction이 `[0-1]`부터 delete 버전까지를 한꺼번에 다시 쓸 때이다. (`enable_delete_when_cumu_compaction`을 켜면 cumulative도 predicate를 적용하지만 기본값은 `false`이다.)
 
 **앞쪽(base) Rowset은 언제 다시 쓰나**
 
@@ -555,7 +555,7 @@ delete predicate는 그보다 옛 데이터 전체, 즉 `[0-1]`부터 적용해�
 | Unique MoW의 옛 행이 base 영역에, 새 행이 cumulative 영역에 있음 | base 입력에 새 행이 없으니 옛 행이 병합으로 없어지지 않는다. bitmap으로 가려진 채 남아 있다가 새 행이 승격된 뒤의 base에서 사라진다 |
 | delete Rowset만 하나 새로 생기고 적재가 없음 | base 트리거(Rowset 5개 초과, 크기 비율 0.3 초과)를 못 채운다. base Rowset 생성 후 1일 조건으로 결국 돈다 |
 
-이미 base로 넘어간 데이터에 나중에 DELETE가 와도 문제없다. delete Rowset은 항상 그 데이터보다 큰 버전을 받고, 조건은 "자기보다 옛 버전 Rowset 전부"에 걸리기 때문이다. 지울 행이 base Rowset, 중간 Rowset 여기저기에 섞여 있어도 각 Rowset을 읽을 때 같은 조건이 붙는다. base compaction도 같은 reader를 쓴다. 그래서 입력이 `[0-20] [21: delete] [22-30]`처럼 delete 뒤 버전까지 섞여 있어도, 조건은 `[0-20]`에만 걸리고 `[22-30]`의 같은 키 행은 살아남는다. 그 결과 output `[0-30]`에는 predicate가 남을 필요가 없다.
+이미 base로 넘어간 데이터에 나중에 DELETE가 와도 문제없다. delete Rowset은 항상 그 데이터보다 큰 버전을 받고, 조건은 "자기보다 옛 버전 Rowset 전부"에 걸리기 때문이다. 지울 행이 base Rowset, 중간 Rowset 여기저기에 섞여 있어도 각 Rowset을 읽을 때 같은 조건이 붙는다. base compaction도 같은 reader를 사용한다. 그래서 입력이 `[0-20] [21: delete] [22-30]`처럼 delete 뒤 버전까지 섞여 있어도, 조건은 `[0-20]`에만 걸리고 `[22-30]`의 같은 키 행은 살아남는다. 그 결과 output `[0-30]`에는 predicate가 남을 필요가 없다.
 
 어느 경우든 쿼리 결과는 맞다. delete predicate나 bitmap이 읽을 때 가려 주기 때문이다. 남는 건 디스크 공간과 매 쿼리의 필터 비용이다.
 

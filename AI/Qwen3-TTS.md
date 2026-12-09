@@ -22,7 +22,7 @@ Qwen2-Audio를 기반으로 구축된 25Hz single-codebook tokenizer이다. 2단
 
 스트리밍 디코딩을 위해 sliding-window block attention 메커니즘을 사용한다. Diffusion Transformer(DiT)와 Flow Matching을 결합하여 코드 시퀀스를 mel-spectrogram으로 변환하고, 수정된 BigVGAN이 waveform을 재구성한다. DiT의 receptive field는 4블록(현재 블록 + 3블록 lookback + 1블록 lookahead)으로 제한된다.
 
-> **DiT(Diffusion Transformer)** 는 확산 모델과 Transformer를 결합한 구조다. 노이즈에서 시작해 점진적으로 깨끗한 출력을 만든다. **Flow Matching**은 데이터 분포를 학습하는 생성 모델 기법으로, DiT와 함께 사용되어 고품질 mel-spectrogram을 생성한다.
+> **DiT(Diffusion Transformer)** 는 확산 모델과 Transformer를 결합한 구조이다. 노이즈에서 시작해 점진적으로 깨끗한 출력을 만든다. **Flow Matching**은 데이터 분포를 학습하는 생성 모델 기법으로, DiT와 함께 사용되어 고품질 mel-spectrogram을 생성한다.
 
 25Hz tokenizer는 초당 25개의 토큰을 생성한다. 1초 음성 = 25개 토큰이므로, 10초 음성은 250개 토큰으로 표현된다.
 
@@ -35,11 +35,11 @@ Qwen2-Audio를 기반으로 구축된 25Hz single-codebook tokenizer이다. 2단
 - **Semantic codebook**: 고수준 의미 콘텐츠 캡처
 - **Acoustic codebook**: 음향 디테일, 운율 등 모델링 (15-layer RVQ 사용)
 
-> **RVQ(Residual Vector Quantization)** 는 잔차 벡터 양자화다. 첫 번째 codebook이 대략적인 소리를 표현하고, 이후 codebook들이 남은 디테일을 점점 더 정밀하게 표현하는 방식이다.
+> **RVQ(Residual Vector Quantization)** 는 잔차 벡터 양자화이다. 첫 번째 codebook이 대략적인 소리를 표현하고, 이후 codebook들이 남은 디테일을 점점 더 정밀하게 표현하는 방식이다.
 
 WavLM을 teacher로 사용하여 첫 번째 semantic codebook layer가 의미적으로 정렬된 feature를 학습하도록 가이드한다. GAN 기반 프레임워크로 학습하며, multi-scale mel-spectrogram reconstruction loss로 시간-주파수 일관성을 강화한다.
 
-> **GAN(Generative Adversarial Network)** 은 생성자와 판별자가 경쟁하며 학습하는 구조다.
+> **GAN(Generative Adversarial Network)** 은 생성자와 판별자가 경쟁하며 학습하는 구조이다.
 
 fully causal encoder/decoder를 사용하여 look-ahead(미래 출력을 고려하지 않고 실시간 처리한다는 뜻) 없이 12.5Hz로 토큰을 방출한다. 이 설계로 ultra-low-latency 스트리밍이 가능하다.
 
@@ -252,7 +252,7 @@ wavs, sr = model.generate_voice_clone(
 sf.write("output.wav", wavs[0], sr)
 ```
 
-> `ref_audio`는 복제하고 싶은 목소리의 샘플 파일이고, `ref_text`는 그 샘플에서 말하는 내용의 텍스트다.
+> `ref_audio`는 복제하고 싶은 목소리의 샘플 파일이고, `ref_text`는 그 샘플에서 말하는 내용의 텍스트이다.
 
 **Voice Design 예제**
 

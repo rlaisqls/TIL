@@ -144,7 +144,7 @@ cat target/manifest.json | jq '.nodes["model.my_project.user_summary"].columns.f
 리니지를 다루는 도구들은 아래와 같은 것들이 있다.
 
 - **dbt**: `ref()` 함수로 모델 간 참조를 명시하면 테이블 리니지가 자동으로 생긴다. 1.6부터는 컬럼 리니지도 지원한다.
-- **DataHub**: 오픈소스 데이터 카탈로그다. 쿼리 로그에서 리니지를 추출해주고, GraphQL API로 "이 테이블의 upstream 전부 보여줘" 같은 질의를 날릴 수 있다.
+- **DataHub**: 오픈소스 데이터 카탈로그이다. 쿼리 로그에서 리니지를 추출해주고, GraphQL API로 "이 테이블의 upstream 전부 보여줘" 같은 질의를 날릴 수 있다.
 - **OpenLineage**: 리니지 이벤트의 표준 스펙이다. Marquez나 DataHub 같은 백엔드로 보내서 저장한다.
 
 ## Data Provenance

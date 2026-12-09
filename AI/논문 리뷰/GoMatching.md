@@ -45,7 +45,7 @@ GoMatching++의 가장 큰 기여 중 하나는, LST-Matcher의 네 가지 아�
 
 **Transformer-based (원본 GoMatching)**
 
-원본 GoMatching에서 사용한 구조다. shared 2-layer FFN이 frozen query를 embedding으로 변환하고, 1-layer Transformer encoder가 과거 임베딩에 self-attention을 적용한 뒤, 1-layer Transformer decoder에서 현재 임베딩(query)과 과거 임베딩(key/value)으로 cross-attention을 수행하여 association score를 계산한다. 학습 파라미터 32.79M.
+원본 GoMatching에서 사용한 구조이다. shared 2-layer FFN이 frozen query를 embedding으로 변환하고, 1-layer Transformer encoder가 과거 임베딩에 self-attention을 적용한 뒤, 1-layer Transformer decoder에서 현재 임베딩(query)과 과거 임베딩(key/value)으로 cross-attention을 수행하여 association score를 계산한다. 학습 파라미터 32.79M.
 
 **Similarity-only**
 
@@ -53,11 +53,11 @@ FFN과 attention을 모두 제거하고, frozen query 간의 cosine similarity�
 
 **FFN-based**
 
-FFN은 유지하되 attention을 제거한 구조다. 학습 파라미터 7.60M으로 가볍지만, 과거 프레임 간 관계를 모델링하지 못해 성능이 부족하다.
+FFN은 유지하되 attention을 제거한 구조이다. 학습 파라미터 7.60M으로 가볍지만, 과거 프레임 간 관계를 모델링하지 못해 성능이 부족하다.
 
 **Cross-attention-based (GoMatching++)**
 
-GoMatching++가 최종 채택한 구조다. shared FFN + cross-attention만으로 구성하고, encoder의 self-attention을 제거했다. 학습 파라미터 11.80M으로 원본의 약 1/3이다.
+GoMatching++가 최종 채택한 구조이다. shared FFN + cross-attention만으로 구성하고, encoder의 self-attention을 제거했다. 학습 파라미터 11.80M으로 원본의 약 1/3이다.
 
 self-attention 없이도 성능이 유지되는 이유는, cross-attention 단계에서 현재 프레임 query가 과거 임베딩 전체를 key/value로 참조하면서 이미 충분한 시간적 관계를 포착하기 때문이다. encoder의 self-attention은 과거 임베딩끼리의 관계를 정리하는 역할인데, 실제로는 이 과정이 없어도 cross-attention만으로 매칭 정확도가 유지된다.
 
@@ -160,7 +160,7 @@ GoMatching++에서 대폭 확장한 곡선 텍스트 영상 벤치마크이다.
 
 ## 의의
 
-GoMatching++가 보여주는 것은 두 가지다.
+GoMatching++가 보여주는 것은 두 가지이다.
 
 첫째, end-to-end 학습이 항상 최선은 아니다. 이미 강력한 모듈이 있다면 동결하고 부족한 부분만 가볍게 학습하는 것이 성능과 효율 모두에서 유리할 수 있다.
 

@@ -1,6 +1,6 @@
-Jujutsu(명령어는 `jj`)는 Git 저장소를 그대로 백엔드로 쓰는 버전 관리 도구다. Google의 Martin von Zweigbergk가 개인 프로젝트로 시작했고 Rust로 작성됐다. 커밋은 Git 객체로 저장되기 때문에 GitHub 같은 원격 저장소와 그대로 주고받을 수 있고, 같은 디렉터리에서 `git`과 `jj`를 섞어 쓸 수도 있다. 저장 형식은 Git과 같지만 사용 모델은 꽤 다르다. 스테이징 영역이 없고, 작업 중인 파일이 항상 하나의 커밋으로 취급되며, 히스토리를 고치는 작업이 기본 동작으로 설계되어 있다.
+Jujutsu(명령어는 `jj`)는 Git 저장소를 그대로 백엔드로 쓰는 버전 관리 도구이다. Google의 Martin von Zweigbergk가 개인 프로젝트로 시작했고 Rust로 작성됐다. 커밋은 Git 객체로 저장되기 때문에 GitHub 같은 원격 저장소와 그대로 주고받을 수 있고, 같은 디렉터리에서 `git`과 `jj`를 섞어 쓸 수도 있다. 저장 형식은 Git과 같지만 사용 모델은 꽤 다르다. 스테이징 영역이 없고, 작업 중인 파일이 항상 하나의 커밋으로 취급되며, 히스토리를 고치는 작업이 기본 동작으로 설계되어 있다.
 
-아래 출력은 모두 `jj 0.48.0`에서 직접 실행한 결과다.
+아래 출력은 모두 `jj 0.48.0`에서 직접 실행한 결과이다.
 
 ## 핵심 개념
 
@@ -40,20 +40,20 @@ $ jj log
 
 ### change ID와 commit ID
 
-`jj log`의 각 줄에는 ID가 두 개 있다. 앞의 `kkyvoqxs`가 change ID, 뒤의 `35b23b9d`가 commit ID다.
+`jj log`의 각 줄에는 ID가 두 개 있다. 앞의 `kkyvoqxs`가 change ID, 뒤의 `35b23b9d`가 commit ID이다.
 
 - **commit ID** Git의 커밋 해시와 같아서 내용이나 메시지가 바뀌면 함께 바뀐다.
 - **change ID** "이 작업 단위"에 붙은 이름이라 커밋을 수정하거나 리베이스해도 유지된다.
-  - jj에서는 커밋을 계속 고쳐 쓰는 것이 일상이라, 명령에 대상을 지정할 때는 주로 change ID를 쓴다.
+  - jj에서는 커밋을 계속 고쳐 쓰는 것이 일상이라, 명령에 대상을 지정할 때는 주로 change ID를 사용한다.
   - 겹치지 않는 앞부분만 적어도 되고, 터미널에서는 그 최소 접두사가 색으로 강조된다.
-  - `k`~`z` 범위의 글자만 쓴다. 0~9, a~f로 이루어진 commit ID와 글자가 겹치지 않아서 어떤 ID인지 헷갈리지 않는다.
+  - `k`~`z` 범위의 글자만 사용한다. 0~9, a~f로 이루어진 commit ID와 글자가 겹치지 않아서 어떤 ID인지 헷갈리지 않는다.
 
 ### 자손 커밋은 자동으로 따라온다
 
 - **자동 리베이스** 과거 커밋을 고치면 그 위에 쌓인 커밋들은 jj가 자동으로 리베이스한다.
   - 예를 들어 위 상태에서 `jj edit ussynksy`로 "add a" 커밋으로 이동해 파일을 고치면, "add b"는 수정된 "add a" 위로 자동으로 옮겨진다.
   - Git에서 `git rebase -i`로 `edit`을 지정하고 `--continue`를 반복하던 작업이 그냥 "그 커밋으로 가서 고친다"가 된다.
-- **`jj edit` 대신 `jj new` + `jj squash`** `jj edit`으로 과거 커밋에 직접 들어가면 그 뒤로 고친 내용이 전부 그 커밋에 들어간다. 그래서 보통은 `jj new <커밋>`으로 그 위에 빈 커밋을 만들어 수정한 다음 `jj squash`로 합치는 방식을 더 많이 쓴다.
+- **`jj edit` 대신 `jj new` + `jj squash`** `jj edit`으로 과거 커밋에 직접 들어가면 그 뒤로 고친 내용이 전부 그 커밋에 들어간다. 그래서 보통은 `jj new <커밋>`으로 그 위에 빈 커밋을 만들어 수정한 다음 `jj squash`로 합치는 방식을 더 많이 사용한다.
 
 ### 충돌도 커밋에 기록된다
 
@@ -97,7 +97,7 @@ a
 >>>>>>> conflict 1 of 1 ends
 ```
 
-  - "리베이스 대상 쪽에서는 빈 파일에 `x`를 추가했고, 리베이스되는 쪽의 내용은 `a`다"라고 읽으면 된다.
+  - "리베이스 대상 쪽에서는 빈 파일에 `x`를 추가했고, 리베이스되는 쪽의 내용은 `a`이다"라고 읽으면 된다.
 
 ### 모든 작업은 operation log에 남는다
 
@@ -126,7 +126,7 @@ Restored to operation: 7d73fef963b7 (2026-12-07 15:55:39) snapshot working copy
 
 ### 브랜치 대신 bookmark
 
-- **bookmark** Git 브랜치에 대응하는 이름표다. Git과 동기화할 때 bookmark는 Git 브랜치로, Git 브랜치는 bookmark로 변환된다.
+- **bookmark** Git 브랜치에 대응하는 이름표이다. Git과 동기화할 때 bookmark는 Git 브랜치로, Git 브랜치는 bookmark로 변환된다.
 - **따라 움직이지 않는다** Git 브랜치와 가장 다른 점은 새 커밋을 만들어도 bookmark가 따라 움직이지 않는다는 것이다.
   - jj에서는 브랜치 이름 없이 커밋을 쌓아 가는 것이 기본이고, bookmark는 푸시할 때처럼 이름이 필요할 때만 붙인다.
   - 작업이 진행되면 `jj bookmark move <이름> --to @`나 `jj bookmark set <이름> -r @`으로 직접 옮긴다.
@@ -146,7 +146,7 @@ Restored to operation: 7d73fef963b7 (2026-12-07 15:55:39) snapshot working copy
 - **`conflicts()`** 충돌이 있는 커밋
 - **`description(substring:"fix")`** 메시지에 `fix`가 들어간 커밋
 - **`a | b`, `a & b`, `~a`** 합집합, 교집합, 여집합
-- **쓰는 곳** `jj log -r 'mine() & ::@'`처럼 `jj log -r`과 함께 쓰거나, `jj rebase -s 'conflicts()' -o trunk()`처럼 다른 명령의 인자로 쓴다.
+- **쓰는 곳** `jj log -r 'mine() & ::@'`처럼 `jj log -r`과 함께 쓰거나, `jj rebase -s 'conflicts()' -o trunk()`처럼 다른 명령의 인자로 사용한다.
 
 ## Git 명령과 대응 관계
 
@@ -192,7 +192,7 @@ jj git push -c @-               # push-<change id> 이름의 bookmark를 자동�
   - 이후 `jj git push`를 다시 실행하면 force push가 필요한 경우 jj가 알아서 처리한다. jj는 원격이 마지막 fetch 이후 바뀌지 않았는지 확인한 뒤에만 덮어쓰기 때문에, 다른 사람의 푸시를 실수로 지우지 않는다.
 - **원격 브랜치 가져오기** `jj bookmark track <이름>@origin`으로 추적을 시작한다.
 - **고칠 수 없는 커밋** jj는 히스토리 수정이 쉬운 대신, 이미 공유된 커밋을 실수로 고치지 않도록 일부 커밋을 immutable로 취급한다.
-  - 기본값은 `trunk()`와 그 조상, 태그, 추적하지 않는 원격 bookmark다.
+  - 기본값은 `trunk()`와 그 조상, 태그, 추적하지 않는 원격 bookmark이다.
   - 이 커밋들을 수정하려는 명령은 오류로 거부되고, `jj log`에서는 `◆`로 표시된다.
   - 범위는 설정의 `revset-aliases."immutable_heads()"`로 바꿀 수 있다.
 
@@ -205,7 +205,7 @@ jj는 `.git/hooks`나 husky에 걸어 둔 hook을 실행하지 않는다. `jj co
 관련 논의는 2022년에 열린 [#405](https://github.com/jj-vcs/jj/issues/405)에서 지금까지 이어지고 있다. 아직 결론은 없고, 거절된 기능도 아니다.
 
 - **커밋하는 순간이 뚜렷하지 않다** Git hook은 `git add`로 index를 채운 뒤 `git commit`을 치는 순간에 맞춰 돈다. jj에는 index가 없고, 거의 모든 명령이 시작할 때 작업 사본을 `@`에 자동으로 스냅샷하며, `describe`·`squash`·`rebase`로 커밋을 계속 다시 쓴다. 그래서 어느 명령에 pre-commit을 걸어야 할지 정하기 어렵다. (이 항목은 이슈와 FAQ를 읽고 내린 해석이다.)
-- **"각 커밋에 명령을 실행하는 문제"로 본다** martinvonz는 이슈에서 이 문제를 hook 실행보다 "각 커밋에 명령을 실행하는 것"으로 보는 게 맞다고 했다. 스택의 커밋마다 테스트를 돌려 어느 커밋이 통과하는지 보는 일도 같은 문제다. 이렇게 보면 hook은 지금 커밋 하나에만 도는 반쪽짜리 해법이다. 그래서 jj는 hook 대신 `jj fix`와 `jj run`을 만들었다.
+- **"각 커밋에 명령을 실행하는 문제"로 본다** martinvonz는 이슈에서 이 문제를 hook 실행보다 "각 커밋에 명령을 실행하는 것"으로 보는 게 맞다고 했다. 스택의 커밋마다 테스트를 돌려 어느 커밋이 통과하는지 보는 일도 같은 문제이다. 이렇게 보면 hook은 지금 커밋 하나에만 도는 반쪽짜리 해법이다. 그래서 jj는 hook 대신 `jj fix`와 `jj run`을 만들었다.
 - **hook 도구가 git 저장소를 전제로 한다** pre-commit.com 같은 도구는 git index와 git 저장소가 있다고 가정한다. jj는 git 이외의 백엔드도 고려하는 설계라 git에만 묶이는 연동을 바라지 않았다.
 - **jj에 맞는 hook 제안** 2026년 6월 이슈에 `before-push`·`after-bookmark-move` 같은 이벤트에 명령을 거는 방식이 제안됐지만, 아직 정해지지 않았다.
 

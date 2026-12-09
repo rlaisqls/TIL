@@ -9,7 +9,7 @@ shared-nothing:  FE ── BE(로컬 디스크에 데이터 + tablet 메타)
 shared-data:     FE ── CN(상태 없음, 로컬 디스크는 캐시) ── S3(데이터 + tablet 메타 + txn log)
 ```
 
-3.0부터 compute-storage 분리 모드(shared-data)가 들어왔다. BE 대신 CN(Compute Node)을 쓴다. CN은 BE가 하는 일을 다 하지만 데이터를 영구 보관하지는 않는다. 그래서 몇 초 만에 붙이거나 뗄 수 있다. 데이터 파일 형식(segment)은 shared-nothing과 같고 놓이는 곳만 S3·GCS·Azure Blob·HDFS 같은 원격 스토리지로 바뀐다.
+3.0부터 compute-storage 분리 모드(shared-data)가 들어왔다. BE 대신 CN(Compute Node)을 사용한다. CN은 BE가 하는 일을 다 하지만 데이터를 영구 보관하지는 않는다. 그래서 몇 초 만에 붙이거나 뗄 수 있다. 데이터 파일 형식(segment)은 shared-nothing과 같고 놓이는 곳만 S3·GCS·Azure Blob·HDFS 같은 원격 스토리지로 바뀐다.
 
 FE의 카탈로그(DB, 테이블, 파티션 정의)는 두 모드 모두 FE가 BDB JE(Berkeley DB Java Edition)로 들고 있다. 모든 FE가 메모리에 전체 사본을 가진다.
 
@@ -38,7 +38,7 @@ Doris는 Rowset을 `[2-20]`처럼 버전 구간으로 부르고 경로를 이어
 
 ## Data Cache
 
-shared-data에서 CN의 로컬 디스크는 캐시다. 자주 읽는 데이터는 캐시와 로컬 디스크에서 바로 읽고, 차가운 데이터는 오브젝트 스토리지에서 가져온다.
+shared-data에서 CN의 로컬 디스크는 캐시이다. 자주 읽는 데이터는 캐시와 로컬 디스크에서 바로 읽고, 차가운 데이터는 오브젝트 스토리지에서 가져온다.
 
 테이블 속성으로 캐시 범위를 정한다.
 
@@ -57,7 +57,7 @@ shared-data에서 CN의 로컬 디스크는 캐시다. 자주 읽는 데이터�
 
 - 짧은 시간 창 안에 들어온 여러 Stream Load 요청을 트랜잭션 하나로 합친다. 버전 수, 작은 파일 수, Leader FE의 트랜잭션 관리 부담이 같이 줄어든다.
 - 동기 모드는 합친 트랜잭션이 commit된 뒤에 응답한다. 비동기 모드(`merge_commit_async`)는 데이터를 받자마자 응답하므로 적재 성공을 보장하지 않는다.
-- 한 테이블에 Stream Load가 동시에 여러 개 들어올 때 쓰는 기능이다. 동시성이 1이면 오히려 손해다.
+- 한 테이블에 Stream Load가 동시에 여러 개 들어올 때 쓰는 기능이다. 동시성이 1이면 오히려 손해이다.
 
 Doris의 group commit과 같은 문제를 푸는 기능이다.
 
@@ -101,7 +101,7 @@ Compaction Score는 파티션 안 파일이 얼마나 덜 합쳐졌는지를 나
 | 100 초과 (`lake_ingest_slowdown_threshold`) | 비정상. 적재 commit을 일부러 늦춘다 |
 | 2000 초과 (`lake_compaction_score_upper_bound`) | 적재 트랜잭션을 거부한다 |
 
-Doris처럼 갑자기 에러가 나는 대신 점수가 오르면 적재 속도부터 줄여서 backpressure를 거는 구조다.
+Doris처럼 갑자기 에러가 나는 대신 점수가 오르면 적재 속도부터 줄여서 backpressure를 거는 구조이다.
 
 주요 파라미터는 다음과 같다.
 
@@ -133,7 +133,7 @@ compaction이 밀렸는지는 쿼리 profile에서 `PhySegmentsCount / TabletCou
 
 ## Primary Key 테이블
 
-테이블 종류는 Duplicate Key, Aggregate, Unique Key, Primary Key가 있다. Unique Key는 읽을 때 merge하는 방식(Merge-on-Read)이고, 업데이트가 잦으면 Primary Key 테이블을 쓴다.
+테이블 종류는 Duplicate Key, Aggregate, Unique Key, Primary Key가 있다. Unique Key는 읽을 때 merge하는 방식(Merge-on-Read)이고, 업데이트가 잦으면 Primary Key 테이블을 사용한다.
 
 ```sql
 CREATE TABLE orders (
@@ -152,14 +152,14 @@ PROPERTIES ("enable_persistent_index" = "true");
 
 **Delete + Insert**
 
-- primary index는 HashMap이다. key는 인코딩한 primary key 값이고, value는 그 행의 위치 `(rowset_id, segment_id, rowid)`다.
+- primary index는 HashMap이다. key는 인코딩한 primary key 값이고, value는 그 행의 위치 `(rowset_id, segment_id, rowid)`이다.
 - 적재가 commit되면 index에서 같은 키의 옛 행을 찾아 **DelVector**에 지움 표시를 하고, 새 행은 새 파일에 쓴 뒤 새 버전 메타를 만든다. 이 단계를 apply라고 부른다. DelVector는 segment 파일마다 하나씩 있다.
-- 읽을 때는 DelVector에 표시된 행만 건너뛴다. 여러 버전을 merge할 필요가 없으니 조건과 인덱스를 스토리지까지 그대로 내려보낼 수 있다. Doris Unique Key Merge-on-Write의 delete bitmap과 같은 아이디어다.
+- 읽을 때는 DelVector에 표시된 행만 건너뛴다. 여러 버전을 merge할 필요가 없으니 조건과 인덱스를 스토리지까지 그대로 내려보낼 수 있다. Doris Unique Key Merge-on-Write의 delete bitmap과 같은 아이디어이다.
 - commit은 됐지만 아직 apply되지 않은 버전이 `tablet_max_pending_versions`(기본 1000)를 넘으면 적재가 막힌다.
 
 **Primary index 메모리**
 
-- index는 적재할 때만 쓴다. 그래서 적재가 있을 때만 해당 tablet의 index를 메모리에 올리고, 오래 적재가 없으면 내린다.
+- index는 적재할 때만 사용한다. 그래서 적재가 있을 때만 해당 tablet의 index를 메모리에 올리고, 오래 적재가 없으면 내린다.
 - 전부 메모리에 둘 때의 크기는 `(primary key 바이트 + 9) × 행 수 × replica 수 × 1.5`로 어림한다. 인코딩한 primary key는 기본 128바이트가 상한이다.
 - `enable_persistent_index = true`면 index 대부분을 디스크에 두고 일부만 메모리에 올린다. shared-data에서는 3.1.4부터 CN 로컬 디스크에, 3.3.2부터는 `"persistent_index_type" = "CLOUD_NATIVE"`로 오브젝트 스토리지에 둘 수 있다.
 
@@ -169,7 +169,7 @@ PROPERTIES ("enable_persistent_index" = "true");
 
 **적재로 갱신하기**
 
-- `__op` 컬럼으로 행마다 동작을 정한다. 0이면 UPSERT, 1이면 DELETE다. CDC 스트림을 그대로 받을 때 쓴다.
+- `__op` 컬럼으로 행마다 동작을 정한다. 0이면 UPSERT, 1이면 DELETE이다. CDC 스트림을 그대로 받을 때 사용한다.
 - partial update(`partial_update = true`)로 일부 컬럼만 갱신한다. row 모드(기본)는 컬럼이 많고 배치가 작은 실시간 갱신에, column 모드(`partial_update_mode = column`)는 컬럼은 적고 행이 많은 배치 갱신에 맞는다.
 - 조건부 update(`merge_condition = <컬럼>`)는 새 행의 그 컬럼 값이 기존 값보다 **크거나 같을 때만** 덮어쓴다. 순서가 뒤바뀐 이벤트가 새 값을 덮는 걸 막는다. DELETE에는 적용되지 않고, 3.1.3부터 partial update와 같이 쓸 수 있다.
 
@@ -181,7 +181,7 @@ Doris와 마찬가지로 크게 둘로 나뉜다.
 
 파티션이나 테이블을 통째로 버린다. 데이터 파일을 읽지 않으므로 바로 끝난다. 문서도 빨리 지워야 하면 `DELETE`보다 이쪽을 쓰라고 권한다.
 
-TTL은 파티션 단위다. 3.4부터는 dynamic partition 대신 expression partitioning을 권장한다. 적재할 때 필요한 파티션을 알아서 만들고, 보존 조건도 같이 건다.
+TTL은 파티션 단위이다. 3.4부터는 dynamic partition 대신 expression partitioning을 권장한다. 적재할 때 필요한 파티션을 알아서 만들고, 보존 조건도 같이 건다.
 
 ```sql
 CREATE TABLE logs (...)
@@ -196,11 +196,11 @@ PROPERTIES (
 
 **2. 행 단위 삭제: 테이블 종류마다 다름**
 
-- **Duplicate Key / Aggregate / Unique Key**: `DELETE`는 조건(delete predicate)을 버전으로 남기고, 지운 행은 segment에 "삭제됨"으로 표시만 해 둔다. 실제로 사라지는 건 compaction 이후다. 그 전까지는 쿼리가 느려지고, 조건이 많을수록 더 느려진다. Aggregate와 Unique Key는 **key 컬럼만** 조건에 쓸 수 있고, Duplicate Key는 아무 컬럼이나 쓸 수 있다. 서브쿼리는 안 된다.
+- **Duplicate Key / Aggregate / Unique Key**: `DELETE`는 조건(delete predicate)을 버전으로 남기고, 지운 행은 segment에 "삭제됨"으로 표시만 해 둔다. 실제로 사라지는 건 compaction 이후이다. 그 전까지는 쿼리가 느려지고, 조건이 많을수록 더 느려진다. Aggregate와 Unique Key는 **key 컬럼만** 조건에 쓸 수 있고, Duplicate Key는 아무 컬럼이나 쓸 수 있다. 서브쿼리는 안 된다.
 - **Primary Key**: 2.3부터 완전한 `DELETE ... WHERE`를 지원한다. 아무 컬럼, `AND`·`OR`, 서브쿼리를 다 쓸 수 있다. 내부적으로는 조건에 맞는 행을 찾아 DelVector에 표시하는 것이라 delete predicate가 쌓이지 않는다. 대신 파티션을 지정해서 지울 수는 없다.
-- Primary Key 테이블에서는 적재할 때 `__op = 1`로 보내는 것도 삭제다.
+- Primary Key 테이블에서는 적재할 때 `__op = 1`로 보내는 것도 삭제이다.
 
-정리하면 Doris와 같다. 오래된 데이터는 파티션 보존 기간으로 버리고, 행 단위 삭제가 잦다면 Primary Key 테이블을 쓴다.
+정리하면 Doris와 같다. 오래된 데이터는 파티션 보존 기간으로 버리고, 행 단위 삭제가 잦다면 Primary Key 테이블을 사용한다.
 
 ## 비동기 Materialized View
 
@@ -217,7 +217,7 @@ AS SELECT dt, merchant_id, sum(revenue) AS revenue
 - **원본**: 내부 테이블뿐 아니라 외부 카탈로그(Hive, Hudi, Iceberg, Paimon, Delta Lake, JDBC), 다른 MV, view도 원본이 될 수 있고, 여러 테이블을 조인할 수 있다.
 - **파티션 단위 갱신**: 원본 테이블의 한 파티션이 바뀌면 MV의 대응 파티션만 다시 계산한다. `partition_refresh_number`로 한 번에 갱신할 파티션 수를 나눈다.
 - **쿼리 자동 rewrite**: 원본 테이블에 날린 쿼리를 옵티마이저가 MV로 바꿔 읽는다. 대상은 SPJG(select-project-join-group by) 형태의 쿼리다.
-  - 조인 rewrite: inner·outer·semi·anti 조인을 지원하고, 쿼리가 MV보다 테이블을 더 조인하거나(query delta) 덜 조인해도(view delta) 맞춰 쓴다.
+  - 조인 rewrite: inner·outer·semi·anti 조인을 지원하고, 쿼리가 MV보다 테이블을 더 조인하거나(query delta) 덜 조인해도(view delta) 맞춰 사용한다.
   - aggregation rollup: `GROUP BY a, b`로 만든 MV로 `GROUP BY a` 쿼리를 답한다.
   - union rewrite: MV에 없는 파티션은 원본에서 읽어 MV 결과와 합친다. MV가 덜 갱신됐어도 쓸 수 있다.
   - 세션 변수 `enable_materialized_view_rewrite`(기본 `true`)로 켜고 끈다.
@@ -230,14 +230,14 @@ AS SELECT dt, merchant_id, sum(revenue) AS revenue
 
 **StarRocks: 레이크하우스 쿼리 엔진**
 
-- 데이터를 StarRocks에 적재하지 않고 Iceberg·Hudi·Delta Lake·Paimon에 둔 채 External Catalog로 바로 쿼리하는 것을 주된 사용법으로 민다. 비교 대상은 Trino이고, CBO와 실행 엔진의 성능이 핵심 무기다.
+- 데이터를 StarRocks에 적재하지 않고 Iceberg·Hudi·Delta Lake·Paimon에 둔 채 External Catalog로 바로 쿼리하는 것을 주된 사용법으로 민다. 비교 대상은 Trino이고, CBO와 실행 엔진의 성능이 핵심 무기이다.
 - 비동기 MV와 자동 rewrite로 레이크 위의 쿼리를 가속하고, shared-data 모드로 저장은 S3에, 계산은 탄력적으로 늘리고 줄이는 구조를 앞세운다.
 - 한 줄로 요약하면 "열린 포맷 위에서 Snowflake급 쿼리 성능"이다.
 
 **Doris: 실시간 웨어하우스 + 로그/검색**
 
 - 데이터를 Doris 안으로 실시간 적재해서 쓰는 것을 기본으로 둔다.
-- 2.0 이후로 역인덱스와 전문 검색, 스키마가 바뀌는 JSON을 자동으로 컬럼화하는 `VARIANT` 타입, `time_series` compaction, 잦은 작은 적재를 묶는 group commit처럼 **로그와 observability**용 기능을 집중해서 넣었다. 비교 대상은 Elasticsearch와 ClickHouse다.
+- 2.0 이후로 역인덱스와 전문 검색, 스키마가 바뀌는 JSON을 자동으로 컬럼화하는 `VARIANT` 타입, `time_series` compaction, 잦은 작은 적재를 묶는 group commit처럼 **로그와 observability**용 기능을 집중해서 넣었다. 비교 대상은 Elasticsearch와 ClickHouse이다.
 - 최근에는 벡터 인덱스와 하이브리드 검색까지 넣으면서 검색 엔진 쪽으로 더 나아가고 있다.
 
 정리하면 StarRocks는 데이터가 레이크에 있고 그 위를 빠르게 쿼리하는 쪽, Doris는 데이터를 넣고 실시간으로 분석하고 검색하는 쪽을 향한다. 두 프로젝트 모두 서로의 기능을 따라 넣고 있어서 기능 목록만으로는 차이가 점점 줄어든다. 그래도 "어떤 워크로드를 먼저, 깊게 챙기는가"에서는 여전히 이 차이가 드러난다.

@@ -66,7 +66,7 @@ Debezium PostgreSQL Connector는 두 단계로 동작한다: 스냅샷과 스트
 
 Initial Snapshot은 전체 테이블을 한 번에 읽고, 완료될 때까지 스트리밍이 시작되지 않는다. 대용량 테이블에서는 오래 걸린다.
 
-Incremental Snapshot은 테이블을 청크 단위로 나눠서 점진적으로 읽는다. 일반적으로 "Incremental backup"은 "이전 백업 이후 변경분만"을 의미하지만, Debezium의 "Incremental"은 "한 번에 전부 안 읽고 조금씩"이라는 의미다. 용어가 혼란스럽지만 결국 전체 테이블을 다시 읽는다. 다만 스트리밍과 병렬로 실행되므로 CDC 이벤트를 놓치지 않고, 중단되더라도 재개가 가능하며, Ad-hoc으로 특정 테이블만 다시 스냅샷할 수도 있다.
+Incremental Snapshot은 테이블을 청크 단위로 나눠서 점진적으로 읽는다. 일반적으로 "Incremental backup"은 "이전 백업 이후 변경분만"을 의미하지만, Debezium의 "Incremental"은 "한 번에 전부 안 읽고 조금씩"이라는 의미이다. 용어가 혼란스럽지만 결국 전체 테이블을 다시 읽는다. 다만 스트리밍과 병렬로 실행되므로 CDC 이벤트를 놓치지 않고, 중단되더라도 재개가 가능하며, Ad-hoc으로 특정 테이블만 다시 스냅샷할 수도 있다.
 
 ```yaml
 # Incremental Snapshot 설정

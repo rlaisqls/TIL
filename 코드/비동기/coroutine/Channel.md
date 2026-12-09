@@ -47,7 +47,7 @@ Channel은 여러 버퍼 타입을 통해 Coroutine과의 커뮤니케이션의 
 val channel = Channel<Menu>(capacity = Channel.RENDEZVOUS)
 ```
 
-특별한 채널 버퍼를 설정하지 않을 시 이 타입이 기본적으로 설정된다. `Rendezvous`는 버퍼가 없다. 이것이 위 예제코드에서 본 것처럼 수신측 Coroutine과 송신측 Coroutine이 모두 가능한 상태로 "모일때까지" suspend 되는 이유다.
+특별한 채널 버퍼를 설정하지 않을 시 이 타입이 기본적으로 설정된다. `Rendezvous`는 버퍼가 없다. 이것이 위 예제코드에서 본 것처럼 수신측 Coroutine과 송신측 Coroutine이 모두 가능한 상태로 "모일때까지" suspend 되는 이유이다.
 
 
 ### 2. Conflated

@@ -13,7 +13,7 @@ GPTQ로 양자화한 모델을 그냥 돌리면 매번 dequantize → matmul을 
 
 - **Fused Dequantize-GEMM**: INT4 dequantize와 행렬 곱셈을 하나의 커널에서 처리한다. 중간 결과를 HBM에 쓰고 읽는 과정이 없어진다
 - **레지스터 수준 최적화**: INT4 가중치를 GPU 레지스터에서 직접 unpack해서 FP16으로 변환한다. Shared Memory 접근도 최소화한다
-- **Tensor Core 활용**: FP16 MMA 명령어를 직접 쓴다. INT4 → FP16 변환 후 바로 Tensor Core에 넣는다
+- **Tensor Core 활용**: FP16 MMA 명령어를 직접 사용한다. INT4 → FP16 변환 후 바로 Tensor Core에 넣는다
 - **메모리 접근 패턴 최적화**: 가중치 레이아웃을 coalesced memory access에 맞게 재배열(repack)한다
 
 INT4에서 FP16에 거의 근접하는 추론 속도가 나오기 때문에, vLLM에서 GPTQ 모델의 기본 커널로 쓰인다.

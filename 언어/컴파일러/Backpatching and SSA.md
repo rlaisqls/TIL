@@ -61,7 +61,7 @@ OpPop
 ### Prerequisites
 
 - `emit`이 방금 넣은 instruction의 시작 position을 돌려줌 → step 2 "position 기억"에 씀
-  - 책 2장에서 emit을 처음 만들 때부터 "나중에 돌아가 고칠 때 쓴다"고 복선을 깔아둠
+  - 책 2장에서 emit을 처음 만들 때부터 "나중에 돌아가 고칠 때 사용한다"고 복선을 깔아둠
 
 ```go
 func (c *Compiler) emit(op code.Opcode, operands ...int) int {

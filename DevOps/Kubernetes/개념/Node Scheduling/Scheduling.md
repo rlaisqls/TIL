@@ -525,7 +525,7 @@ PodDisruptionBudget을 존중하려고 "노력"하지만 보장은 아니다.
   - 스케줄러는 자기가 보낸 eviction 요청을 고려 안 함
   - 결과: PDB가 `minAvailable: 2`인데 Pod가 1개만 남는 상황
 
-- 이건 스케줄러와 PDB 컨트롤러 간의 race condition. 알려진 이슈다. (kubernetes/kubernetes#91492)
+- 이건 스케줄러와 PDB 컨트롤러 간의 race condition. 알려진 이슈이다. (kubernetes/kubernetes#91492)
 
 ### 6. Priority Inflation
 
@@ -555,7 +555,7 @@ spec:
 
 ### percentageOfNodesToScore
 
-모든 노드를 다 스코어링하여 계산하면 성능에 부정적 영향이 있을 수 있다다. 이 값을 설정하면 feasible 노드를 해당 비율만큼 찾은 후 스코어링으로 넘어간다.
+모든 노드를 다 스코어링하여 계산하면 성능에 부정적 영향이 있을 수 있다. 이 값을 설정하면 feasible 노드를 해당 비율만큼 찾은 후 스코어링으로 넘어간다.
 
 기본값:
 

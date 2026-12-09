@@ -15,7 +15,7 @@ resource "aws_vpc" "scenario_1_vpc" {
 - cidr_block을 통해 어떤 ip 대역을 사용할지 결정한다. 보통 `10.0.0.0/8`, `172.16.0.0/16`, `192.168.0.0/24`의 private ip 대역을 사용하지만 공인 ip 대역 역시 사용이 가능하다.
 - 다만 공인 ip 대역 사용시 인터넷을 통한 통신이 불가능하므로 private ip대역을 사용하는것이 좋다.
 
-VPC를 구축한 다음엔 다음 코드로 서브넷팅을 할 차례다.
+VPC를 구축한 다음엔 다음 코드로 서브넷팅을 할 차례이다.
 
 ```hcl
 resource "aws_subnet" "scenario-1-public-subnet" {

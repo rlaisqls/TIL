@@ -1,5 +1,5 @@
 
-- 알트코인(Altcoin)은 비트코인 코어 소프트웨어의 포크를 가리키는 용어다.
+- 알트코인(Altcoin)은 비트코인 코어 소프트웨어의 포크를 가리키는 용어이다.
   - <https://crypto.com/en/university/what-are-altcoins>
   - <https://corporatefinanceinstitute.com/resources/cryptocurrency/altcoin-guide/>
 

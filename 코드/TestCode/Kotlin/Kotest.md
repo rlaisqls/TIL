@@ -18,7 +18,7 @@
 
 <img src="https://user-images.githubusercontent.com/81006587/210192326-5f4eae32-985e-4914-9f32-c33b5928ada3.png" height=300px>
 
-[Kotest](https://github.com/kotest/kotest)는 코틀린 진영에서 가장 많이 사용되는 테스트 프레임워크아다. 코틀린 DSL을 활용해 테스트 코드를 작성할 수 있으며 아래와 같은 기능들을 포함하고 있다.
+[Kotest](https://github.com/kotest/kotest)는 코틀린 진영에서 가장 많이 사용되는 테스트 프레임워크이다. 코틀린 DSL을 활용해 테스트 코드를 작성할 수 있으며 아래와 같은 기능들을 포함하고 있다.
 
 - 다양한 테스트 레이아웃(String Spec, Describe Spec, Behavior Spec 등) 제공
 - Kotlin DSL 스타일의 Assertion 기능 제공

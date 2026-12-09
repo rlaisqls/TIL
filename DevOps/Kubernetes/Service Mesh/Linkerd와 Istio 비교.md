@@ -11,9 +11,9 @@ Kubernetes 환경에서 가장 많이 사용되는 Service Mesh인 Linkerd와 Is
 - 특정 서비스에 장애가 발생하면 연쇄적으로 다른 서비스에 영향을 미친다.
 - 트래픽을 세밀하게 제어하기 어렵다.
 
-이런 문제를 해결하기 위해 각 서비스에 프록시를 붙여서 모든 트래픽을 가로채고 관리하는 방식이 등장했다. 이것이 Service Mesh다.
+이런 문제를 해결하기 위해 각 서비스에 프록시를 붙여서 모든 트래픽을 가로채고 관리하는 방식이 등장했다. 이것이 Service Mesh이다.
 
-그런데 Service Mesh를 구현하는 방식은 여러 가지가 있다. 대표적인 두 가지가 Linkerd와 Istio다. 이 둘은 어떻게 다를까?
+그런데 Service Mesh를 구현하는 방식은 여러 가지가 있다. 대표적인 두 가지가 Linkerd와 Istio이다. 이 둘은 어떻게 다를까?
 
 ## 공통 구조: Control Plane과 Data Plane
 
@@ -27,21 +27,21 @@ Linkerd와 Istio 모두 이 구조를 따르지만, 각 부분을 구현하는 �
 
 ## Linkerd의 구조
 
-Linkerd는 2017년 CNCF에 합류한 최초의 Service Mesh다. 현재는 CNCF Graduated 프로젝트로, 프로덕션 환경에서 검증되었다.
+Linkerd는 2017년 CNCF에 합류한 최초의 Service Mesh이다. 현재는 CNCF Graduated 프로젝트로, 프로덕션 환경에서 검증되었다.
 
 ### Control Plane
 
 Linkerd의 Control Plane은 단일 네임스페이스(기본값: `linkerd`)에 배포되며, 세 가지 핵심 컴포넌트가 있다.
 
-- **Identity**: mTLS 인증서를 발급하는 CA(Certificate Authority)다. 각 프록시에 24시간마다 갱신되는 TLS 인증서를 발급한다.
+- **Identity**: mTLS 인증서를 발급하는 CA(Certificate Authority)이다. 각 프록시에 24시간마다 갱신되는 TLS 인증서를 발급한다.
 - **Destination**: 서비스 디스커버리를 담당한다. 프록시가 "이 서비스는 어디에 있어?"라고 물으면 주소를 알려준다.
-- **Proxy Injector**: 새로운 Pod가 생성될 때 자동으로 프록시를 주입하는 Admission Controller다.
+- **Proxy Injector**: 새로운 Pod가 생성될 때 자동으로 프록시를 주입하는 Admission Controller이다.
 
 ### Data Plane: linkerd2-proxy
 
 여기가 Linkerd의 가장 큰 특징이다. Linkerd는 자체 개발한 `linkerd2-proxy`를 사용한다.
 
-linkerd2-proxy는 Rust로 작성된 초경량 마이크로 프록시다. 왜 Rust일까?
+linkerd2-proxy는 Rust로 작성된 초경량 마이크로 프록시이다. 왜 Rust일까?
 
 Service Mesh 프록시는 까다로운 요구사항을 가진다.
 
@@ -75,7 +75,7 @@ Linkerd에서 트래픽이 어떻게 흐르는지 살펴보자.
 
 ## Istio의 구조: Sidecar Mode
 
-Istio는 2017년 Google, IBM, Lyft가 공동으로 발표한 Service Mesh다. 2022년 CNCF에 기증되어 현재는 Graduated 프로젝트다.
+Istio는 2017년 Google, IBM, Lyft가 공동으로 발표한 Service Mesh이다. 2022년 CNCF에 기증되어 현재는 Graduated 프로젝트이다.
 
 Istio는 두 가지 Data Plane 모드를 지원한다. 먼저 전통적인 Sidecar Mode를 살펴보자.
 
@@ -93,7 +93,7 @@ istiod가 하는 일:
 
 Istio는 Envoy 프록시를 사용한다. Envoy는 Lyft에서 개발한 C++ 기반의 고성능 프록시로, L7 프록시 영역에서 사실상 표준이 되었다.
 
-Envoy는 범용 프록시다. HTTP, gRPC, TCP, WebSocket 등 다양한 프로토콜을 지원하고, 헤더 조작, 레이트 리밋, 리버스 프록시 등 수많은 기능을 제공한다.
+Envoy는 범용 프록시이다. HTTP, gRPC, TCP, WebSocket 등 다양한 프로토콜을 지원하고, 헤더 조작, 레이트 리밋, 리버스 프록시 등 수많은 기능을 제공한다.
 
 이런 범용성은 장점이자 단점이다.
 
@@ -108,7 +108,7 @@ Envoy는 범용 프록시다. HTTP, gRPC, TCP, WebSocket 등 다양한 프로토
 [Pod A] → [Envoy sidecar] → [Envoy sidecar] → [Pod B]
 ```
 
-Linkerd와 기본적으로 같은 구조다. istio-init 컨테이너가 iptables를 설정하고, 모든 트래픽이 Envoy를 통과한다.
+Linkerd와 기본적으로 같은 구조이다. istio-init 컨테이너가 iptables를 설정하고, 모든 트래픽이 Envoy를 통과한다.
 
 ## Istio의 구조: Ambient Mode
 
@@ -133,7 +133,7 @@ Ambient Mode는 L4와 L7을 분리한다.
 
 ### ztunnel: L4 전용 노드 프록시
 
-ztunnel(Zero-Trust Tunnel)은 Rust로 작성된 경량 L4 프록시다. 각 노드에 DaemonSet으로 배포된다.
+ztunnel(Zero-Trust Tunnel)은 Rust로 작성된 경량 L4 프록시이다. 각 노드에 DaemonSet으로 배포된다.
 
 ```
 Node 1                    Node 2
@@ -224,7 +224,7 @@ Linkerd의 벤치마크에 따르면:
 
 왜 이런 차이가 날까?
 
-1. 프록시 설계 철학: linkerd2-proxy는 Service Mesh 전용으로 설계되었고, Envoy는 범용 프록시다.
+1. 프록시 설계 철학: linkerd2-proxy는 Service Mesh 전용으로 설계되었고, Envoy는 범용 프록시이다.
 2. 언어: Rust vs C++. Rust가 메모리 효율성에서 약간 앞선다.
 3. 기능 범위: Linkerd는 핵심 기능에 집중하고, Istio는 더 많은 기능을 제공한다.
 
@@ -253,7 +253,7 @@ Linkerd의 강점은 단순함과 효율성이다. "Service Mesh가 필요하지
 ### Linkerd를 선택해야 하는 경우
 
 - 리소스 효율성이 중요하다.
-- 낮은 레이턴시가 필수다.
+- 낮은 레이턴시가 필수이다.
 - 운영 복잡성을 최소화하고 싶다.
 - 기본적인 mTLS, 옵저버빌리티, 재시도/타임아웃만 필요하다.
 - 팀의 Service Mesh 경험이 적다.

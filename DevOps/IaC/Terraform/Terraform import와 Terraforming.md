@@ -10,7 +10,7 @@ $ terraform import {유형}.{이름} {식별자}
 $ terraform import aws_instance.web i-12345678
 ```
 
-`aws_instance`는 리소스의 유형(여기서는 EC2 인스턴스)을 나타내는 것이고 `web`은 직접 지정한 이름이다. `i-12345678`는 AWS에서 만든 인스턴스 ID다. 다시 풀어서 설명하면 `i-12345678` 인스턴스를 `aws_instance.web`으로 가져오겠다는 뜻이다. 뒷부분에 있는 식별자는 리소스 유형마다 조금씩 다를 수 있는데, 그런 경우는 [공식 문서](https://www.terraform.io/docs/providers/aws/r/instance.html#import)를 참조하면 된다.
+`aws_instance`는 리소스의 유형(여기서는 EC2 인스턴스)을 나타내는 것이고 `web`은 직접 지정한 이름이다. `i-12345678`는 AWS에서 만든 인스턴스 ID이다. 다시 풀어서 설명하면 `i-12345678` 인스턴스를 `aws_instance.web`으로 가져오겠다는 뜻이다. 뒷부분에 있는 식별자는 리소스 유형마다 조금씩 다를 수 있는데, 그런 경우는 [공식 문서](https://www.terraform.io/docs/providers/aws/r/instance.html#import)를 참조하면 된다.
 
 
 한 번에 딱 한 개만 가져올 수 있으므로 인스턴스가 3개 있으면 3번 가져와야 한다.

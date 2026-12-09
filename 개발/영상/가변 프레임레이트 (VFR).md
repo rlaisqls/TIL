@@ -12,7 +12,7 @@
 
 **stts box (Sample-to-Time)**
 
-각 프레임의 duration(지속 시간)을 저장한다. CFR이면 모든 프레임의 duration이 같으므로 entry가 1개지만, VFR이면 duration이 다른 프레임들이 있으므로 entry가 여러 개다.
+각 프레임의 duration(지속 시간)을 저장한다. CFR이면 모든 프레임의 duration이 같으므로 entry가 1개지만, VFR이면 duration이 다른 프레임들이 있으므로 entry가 여러 개이다.
 
 ```
 CFR 30fps (timescale=600):

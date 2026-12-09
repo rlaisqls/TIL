@@ -57,7 +57,7 @@ round-trip min/avg/max/stddev = 7.762/8.848/9.934/1.086 ms
 |옵션|설명|
 |-|-|
 |`-c <count>`|지정한 횟수만큼 패킷을 보낸다. 마지막 패킷을 받거나 타임아웃되면 종료한다.|
-|`-i <seconds>`|패킷을 보내는 간격을 설정한다. 기본값은 1초다. 너무 낮은 값은 네트워크를 flood할 수 있어 권장하지 않는다.|
+|`-i <seconds>`|패킷을 보내는 간격을 설정한다. 기본값은 1초이다. 너무 낮은 값은 네트워크를 flood할 수 있어 권장하지 않는다.|
 |`-o`|패킷 1개를 받으면 종료한다. `-c 1`과 같다.|
 |`-S <source address>`|패킷의 소스 주소를 지정한다.|
 |`-W <milliseconds>`|패킷 응답을 기다리는 시간을 설정한다. 늦게 도착해도 최종 통계에는 포함된다.|
@@ -105,7 +105,7 @@ traceroute to k8s.io (34.107.204.206), 64 hops max, 52 byte packets
 
 ## dig
 
-`dig`는 DNS 조회 도구다. 명령줄에서 DNS 쿼리를 하고 결과를 볼 수 있다.
+`dig`는 DNS 조회 도구이다. 명령줄에서 DNS 쿼리를 하고 결과를 볼 수 있다.
 
 기본 형식은 `dig [options] <domain>`이다. 아무 옵션 없이 실행하면 CNAME, A, AAAA 레코드를 보여준다:
 
@@ -173,9 +173,9 @@ kubernetes.io.  3599 IN TXT
 
 ## telnet
 
-`telnet`은 네트워크 프로토콜이자 그 프로토콜을 쓰는 도구다. 과거엔 SSH처럼 원격 로그인에 쓰였다. 보안이 더 좋은 SSH가 표준이 되었지만, telnet은 여전히 텍스트 기반 프로토콜을 쓰는 서버를 디버깅하는 데 아주 유용하다. 예를 들어 HTTP/1 서버에 연결해서 수동으로 요청을 만들 수 있다.
+`telnet`은 네트워크 프로토콜이자 그 프로토콜을 쓰는 도구이다. 과거엔 SSH처럼 원격 로그인에 쓰였다. 보안이 더 좋은 SSH가 표준이 되었지만, telnet은 여전히 텍스트 기반 프로토콜을 쓰는 서버를 디버깅하는 데 아주 유용하다. 예를 들어 HTTP/1 서버에 연결해서 수동으로 요청을 만들 수 있다.
 
-기본 문법은 `telnet <address> <port>`다. 연결하면 대화형 커맨드라인 인터페이스가 나온다. Enter를 두 번 누르면 명령이 전송되어 여러 줄 명령을 쉽게 쓸 수 있다. Ctrl-J로 세션을 종료한다:
+기본 문법은 `telnet <address> <port>`이다. 연결하면 대화형 커맨드라인 인터페이스가 나온다. Enter를 두 번 누르면 명령이 전송되어 여러 줄 명령을 쉽게 쓸 수 있다. Ctrl-J로 세션을 종료한다:
 
 ```bash
 $ telnet kubernetes.io
@@ -197,11 +197,11 @@ Server: Netlify
 X-NF-Request-ID: a48579f7-a045-4f13-af1a-eeaa69a81b2f-23395499
 ```
 
-telnet을 제대로 활용하려면 사용하는 애플리케이션 프로토콜이 어떻게 작동하는지 알아야 한다. HTTP, HTTPS, POP3, IMAP 등을 실행하는 서버를 디버깅하는 고전적인 도구다.
+telnet을 제대로 활용하려면 사용하는 애플리케이션 프로토콜이 어떻게 작동하는지 알아야 한다. HTTP, HTTPS, POP3, IMAP 등을 실행하는 서버를 디버깅하는 고전적인 도구이다.
 
 ## nmap
 
-`nmap`은 포트 스캐너다. 네트워크의 서비스를 탐색하고 검사할 수 있다.
+`nmap`은 포트 스캐너이다. 네트워크의 서비스를 탐색하고 검사할 수 있다.
 
 기본 문법은 `nmap [options] <target>`이며, target은 도메인, IP 주소, IP CIDR이다. 기본 옵션으로 실행하면 호스트의 열린 포트를 빠르게 요약해준다:
 
@@ -285,7 +285,7 @@ tcp6     0    0 [::]:3000       [::]:*       LISTEN     613/grafana-server
 
 ## netcat
 
-netcat은 연결을 만들고, 데이터를 보내거나, 소켓을 리스닝하는 다목적 도구다. 서버나 클라이언트를 "수동으로" 실행해서 무슨 일이 일어나는지 자세히 살펴보는 데 유용하다. 이런 점에서 telnet과 비슷하지만, netcat은 훨씬 더 많은 걸 할 수 있다.
+netcat은 연결을 만들고, 데이터를 보내거나, 소켓을 리스닝하는 다목적 도구이다. 서버나 클라이언트를 "수동으로" 실행해서 무슨 일이 일어나는지 자세히 살펴보는 데 유용하다. 이런 점에서 telnet과 비슷하지만, netcat은 훨씬 더 많은 걸 할 수 있다.
 
 > 대부분 시스템에서 nc는 netcat의 별칭이다.
 
@@ -306,7 +306,7 @@ OpenSSL은 전 세계 HTTPS 연결의 많은 부분을 담당하는 기술이다
 
 이 장에서 다룬 다른 도구들도 TLS/SSL 연결을 테스트할 수 있다. 하지만 openssl은 기능이 풍부하고 상세한 정보를 제공한다는 점에서 단연 돋보인다.
 
-명령은 보통 `openssl [sub-command] [arguments] [options]` 형태다. openssl에는 수많은 하위 명령이 있다(예: `openssl rand`는 의사 난수 데이터를 생성한다). list 하위 명령으로 기능을 나열할 수 있다(예: 명령 목록은 `openssl list --commands`). 개별 하위 명령에 대해 더 알아보려면 `openssl <subcommand> --help`나 man 페이지(`man openssl-<subcommand>` 또는 `man <subcommand>`)를 확인하면 된다.
+명령은 보통 `openssl [sub-command] [arguments] [options]` 형태이다. openssl에는 수많은 하위 명령이 있다(예: `openssl rand`는 의사 난수 데이터를 생성한다). list 하위 명령으로 기능을 나열할 수 있다(예: 명령 목록은 `openssl list --commands`). 개별 하위 명령에 대해 더 알아보려면 `openssl <subcommand> --help`나 man 페이지(`man openssl-<subcommand>` 또는 `man <subcommand>`)를 확인하면 된다.
 
 `openssl s_client -connect`는 서버에 연결해서 서버 인증서에 대한 자세한 정보를 보여준다. 기본 실행 예시다:
 
@@ -354,7 +354,7 @@ Verify return code: 0 (ok)
 ---
 ```
 
-자체 서명 CA를 쓴다면 `-CAfile <path>`로 그 CA를 사용할 수 있다. 이러면 자체 서명 인증서에 대한 연결을 설정하고 검증할 수 있다.
+자체 서명 CA를 사용한다면 `-CAfile <path>`로 그 CA를 사용할 수 있다. 이러면 자체 서명 인증서에 대한 연결을 설정하고 검증할 수 있다.
 
 ```bash
 openssl x509 -text -noout -in ca.crt 
@@ -362,11 +362,11 @@ openssl x509 -text -noout -in ca.crt
 
 ## cURL
 
-cURL은 HTTP와 HTTPS를 포함한 여러 프로토콜을 지원하는 데이터 전송 도구다.
+cURL은 HTTP와 HTTPS를 포함한 여러 프로토콜을 지원하는 데이터 전송 도구이다.
 
 > wget은 curl과 비슷한 도구다. 일부 배포판이나 관리자는 curl 대신 wget을 설치하기도 한다.
 
-cURL 명령은 `curl [options] <URL>` 형태다. cURL은 URL의 내용과 때때로 cURL 관련 메시지를 stdout으로 출력한다. 기본 동작은 HTTP GET 요청을 만드는 것이다:
+cURL 명령은 `curl [options] <URL>` 형태이다. cURL은 URL의 내용과 때때로 cURL 관련 메시지를 stdout으로 출력한다. 기본 동작은 HTTP GET 요청을 만드는 것이다:
 
 ```bash
 $ curl example.org

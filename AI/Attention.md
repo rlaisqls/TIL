@@ -237,7 +237,7 @@ Flash Attention:
 └───┴───┴───┴───┘
 ```
 
-각 블록은 SRAM에 올릴 수 있는 크기다. 블록 단위로 계산하고, 중간 결과를 HBM에 저장하지 않고 바로 다음 계산에 사용한다.
+각 블록은 SRAM에 올릴 수 있는 크기이다. 블록 단위로 계산하고, 중간 결과를 HBM에 저장하지 않고 바로 다음 계산에 사용한다.
 
 **Online Softmax**
 
@@ -305,7 +305,7 @@ output = torch.matmul(weights, V)
 
 **방법 2: PyTorch의 `F.scaled_dot_product_attention` 함수**
 
-PyTorch 2.0에서 도입된 함수다. 내부적으로 세 가지 백엔드 중 하나를 자동 선택한다.
+PyTorch 2.0에서 도입된 함수이다. 내부적으로 세 가지 백엔드 중 하나를 자동 선택한다.
 
 ```python
 import torch.nn.functional as F
@@ -322,7 +322,7 @@ output = F.scaled_dot_product_attention(Q, K, V)
 - **Math 백엔드**: O(N²) 메모리, 가장 느림
   - 조건: 위 둘 다 안 될 때 fallback
 
-**중요**: Math 백엔드가 선택되면 Eager와 성능이 거의 같다. 둘 다 O(N²) 메모리를 쓰고 중간 결과를 HBM에 저장한다. "SDPA 함수를 쓰면 항상 빠르다"는 것은 오해다.
+**중요**: Math 백엔드가 선택되면 Eager와 성능이 거의 같다. 둘 다 O(N²) 메모리를 쓰고 중간 결과를 HBM에 저장한다. "SDPA 함수를 쓰면 항상 빠르다"는 것은 오해이다.
 
 ```
 F.scaled_dot_product_attention 호출
@@ -393,7 +393,7 @@ model = AutoModelForCausalLM.from_pretrained(
 - **Scaled Dot-Product Attention**은 `softmax(QK^T / √d) × V` 공식이다. 이것은 "무엇을 계산할지"를 정의한다
 - **Eager 구현**은 이 공식을 그대로 코드로 옮긴 것이다. N×N 중간 행렬을 메모리에 저장하므로 O(N²) 메모리가 필요하고 느리다
 - **Flash Attention**은 같은 공식을 다른 방식으로 구현한 것이다. Tiling, Online Softmax, Recomputation을 사용해서 O(N) 메모리로 줄이고 속도도 2~4배 빨라진다
-- **PyTorch의 `F.scaled_dot_product_attention`**은 여러 백엔드 중 하나를 자동 선택하는 함수다. Flash 백엔드가 선택되면 빠르지만, Math 백엔드로 fallback되면 Eager와 동일하다
+- **PyTorch의 `F.scaled_dot_product_attention`**은 여러 백엔드 중 하나를 자동 선택하는 함수이다. Flash 백엔드가 선택되면 빠르지만, Math 백엔드로 fallback되면 Eager와 동일하다
 - 확실한 최적화가 필요하면 `flash_attention_2`를 명시하거나 flash-attn 라이브러리를 직접 사용한다
 
 ---

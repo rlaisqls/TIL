@@ -1,7 +1,7 @@
 
 GNOME(GNU Network Object Model Environment)은 Linux 및 Unix 계열 운영체제를 위한 데스크톱 환경이다. GTK 툴킷 기반으로, Ubuntu, Fedora, RHEL, Debian 등 주요 배포판에서 기본 DE로 쓰인다.
 
-1997년 KDE가 사용하던 Qt 라이브러리의 라이선스 문제를 해결하기 위해 시작된 프로젝트다. 완전한 자유 소프트웨어 데스크톱을 목표로 Miguel de Icaza와 Federico Mena가 만들었고, GNU 프로젝트의 공식 데스크톱 환경이 되었다.
+1997년 KDE가 사용하던 Qt 라이브러리의 라이선스 문제를 해결하기 위해 시작된 프로젝트이다. 완전한 자유 소프트웨어 데스크톱을 목표로 Miguel de Icaza와 Federico Mena가 만들었고, GNU 프로젝트의 공식 데스크톱 환경이 되었다.
 
 ## 소프트웨어 스택
 
@@ -84,7 +84,7 @@ GUI로는 `dconf-editor`를 쓰면 모든 설정을 트리 형태로 탐색할 �
 ## 다른 DE와 비교
 
 - **KDE Plasma**: Qt 기반. 커스터마이즈 자유도가 높고 Windows와 비슷한 레이아웃이 기본값. GNOME이 "의견이 강한(opinionated)" 설계라면, KDE는 "사용자가 결정하는" 방향이다.
-- **Xfce**: GTK 기반 경량 데스크톱. 전통적 레이아웃을 유지하면서 리소스를 적게 쓴다.
+- **Xfce**: GTK 기반 경량 데스크톱. 전통적 레이아웃을 유지하면서 리소스를 적게 사용한다.
 - **Cinnamon**: GNOME 3에 반발해서 Linux Mint가 포크한 것. GNOME 2 스타일 레이아웃에 현대적 기능을 결합했다.
 - **MATE**: GNOME 2를 직접 포크해서 유지하는 프로젝트
 

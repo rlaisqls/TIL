@@ -1,4 +1,4 @@
-Powersort는 자연 병합 정렬에서 run을 합치는 순서를 정하는 규칙이다. run을 찾고, 스택에 쌓고, galloping으로 병합하는 건 Timsort와 똑같고 "지금 병합할지 말지" 판단하는 부분만 다르다. Munro와 Wild가 2018년 논문 *Nearly-Optimal Mergesorts*에서 제안했고 CPython 3.11부터 `list.sort()`가 이걸 쓴다([bpo-34561](https://bugs.python.org/issue34561)).
+Powersort는 자연 병합 정렬에서 run을 합치는 순서를 정하는 규칙이다. run을 찾고, 스택에 쌓고, galloping으로 병합하는 건 Timsort와 똑같고 "지금 병합할지 말지" 판단하는 부분만 다르다. Munro와 Wild가 2018년 논문 *Nearly-Optimal Mergesorts*에서 제안했고 CPython 3.11부터 `list.sort()`가 이걸 사용한다([bpo-34561](https://bugs.python.org/issue34561)).
 
 ## 병합 순서
 
@@ -30,7 +30,7 @@ a = (A 시작 + |A|/2) / n
 b = (B 시작 + |B|/2) / n
 ```
 
-이 구간을 1/2, 1/4, 1/8로 계속 반씩 자를 때 a와 b가 처음으로 서로 다른 칸에 들어가는 깊이가 power다. 이진수로 쓰면 a와 b의 소수점 아래 비트가 처음 달라지는 자리다. 큰 run이 걸쳐 있어서 두 중점이 멀면 일찍 갈라지니까 power가 작고, 작은 run 두 개가 붙어 있으면 늦게 갈라지니까 power가 크다. 이상적인 균형 이진 트리를 그렸을 때 그 경계가 놓일 깊이라고 보면 된다.
+이 구간을 1/2, 1/4, 1/8로 계속 반씩 자를 때 a와 b가 처음으로 서로 다른 칸에 들어가는 깊이가 power이다. 이진수로 쓰면 a와 b의 소수점 아래 비트가 처음 달라지는 자리다. 큰 run이 걸쳐 있어서 두 중점이 멀면 일찍 갈라지니까 power가 작고, 작은 run 두 개가 붙어 있으면 늦게 갈라지니까 power가 크다. 이상적인 균형 이진 트리를 그렸을 때 그 경계가 놓일 깊이라고 보면 된다.
 
 CPython `Objects/listobject.c`의 `powerloop`는 나눗셈 없이 시프트만으로 이 값을 구한다.
 
@@ -55,7 +55,7 @@ for (;;) {
 
 ## 예시
 
-run 길이가 5, 3, 4, 2, 6이고 n = 20인 경우다.
+run 길이가 5, 3, 4, 2, 6이고 n = 20인 경우이다.
 
 | 경계 | A\|B | B\|C | C\|D | D\|E |
 |---|---|---|---|---|
@@ -91,7 +91,7 @@ run 길이 비율의 엔트로피를 H라고 하면 어떤 순서로 합쳐도 H
 
 Rust로 구현한 Python `list.sort()`가 외부 `rust-timsort` crate를 쓰고 있었는데, 무작위 float 100만 개를 정렬하는 데 약 16분이 걸렸다. 무작위 입력에서 O(N²)로 퇴화하고 있었다.
 
-CPython 3.11의 Powersort를 `sorting.rs`로 옮기고 `str`, `int`, `float`만 들어 있는 리스트는 타입별 비교 함수를 쓰게 했더니 0.78초로 줄었다. 약 1,230배다.
+CPython 3.11의 Powersort를 `sorting.rs`로 옮기고 `str`, `int`, `float`만 들어 있는 리스트는 타입별 비교 함수를 쓰게 했더니 0.78초로 줄었다. 약 1,230배이다.
 
 ## 직접 돌려보기
 

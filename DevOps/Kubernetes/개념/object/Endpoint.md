@@ -1,5 +1,5 @@
 
-Endpoints는 Service가 트래픽을 보낼 대상 Pod들의 IP와 포트 정보를 저장하는 리소스다.
+Endpoints는 Service가 트래픽을 보낼 대상 Pod들의 IP와 포트 정보를 저장하는 리소스이다.
 
 Service를 생성하면 어떻게 될까? `selector`에 매칭되는 Pod들을 찾아서, 그 Pod들의 IP 주소를 Endpoints 오브젝트에 자동으로 등록한다. kube-proxy는 이 Endpoints를 보고 iptables/IPVS 규칙을 만들어 실제 트래픽을 라우팅한다.
 
@@ -16,7 +16,7 @@ subsets:
       - port: 80
 ```
 
-위 Endpoints는 `my-service`로 들어오는 트래픽을 `10.0.0.1:80`, `10.0.0.2:80` 두 Pod로 분산한다는 의미다.
+위 Endpoints는 `my-service`로 들어오는 트래픽을 `10.0.0.1:80`, `10.0.0.2:80` 두 Pod로 분산한다는 의미이다.
 
 selector가 없는 Service를 만들면 Endpoints가 자동 생성되지 않는다. 이 경우 직접 Endpoints를 만들어서 외부 시스템을 Service처럼 사용할 수 있다.
 

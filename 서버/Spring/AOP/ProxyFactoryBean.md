@@ -31,7 +31,7 @@ public interface InvocationHandler extends Callback {
 
 - MethodInvocation은 일종의 콜백 오브젝트로 `proceed()` 메소드를 실행하면 타겟 오브젝트의 메소드를 내부적으로 실행해주는 기능이 있다. 그렇다면 MethodInvocation 구현 클래스는 `일종의 공유 가능한 템플릿`처럼 동작하는 것이다. 바로 이 점이 JDK의 다이내믹 프록시를 직접 사용하는 코드와 스프링이 제공하는 프록시 추상화 기능인 ProxyFactoryBean을 사용하는 코드의 가장 큰 차이점이자 ProxyFactoryBean의 장점이다. 
 
-- ProxyFactoryBean은 작은 단위의 템플릿/콜백 구조를 응용해서 적용했기 때문에 템플릿 역할을 하는 **MethodInterceptor 구현체를 싱글톤으로 두고 공유**할 수 있다. 마치 SQL 파라미터 정보에 종속되지 않는 JdbcTemplate이기 때문에 수많은 DAO 메소드가 하나의 JdbcTemplate 오브젝트를 공유할 수 있는 것과 마찬가지다. 
+- ProxyFactoryBean은 작은 단위의 템플릿/콜백 구조를 응용해서 적용했기 때문에 템플릿 역할을 하는 **MethodInterceptor 구현체를 싱글톤으로 두고 공유**할 수 있다. 마치 SQL 파라미터 정보에 종속되지 않는 JdbcTemplate이기 때문에 수많은 DAO 메소드가 하나의 JdbcTemplate 오브젝트를 공유할 수 있는 것과 마찬가지이다. 
 
 - 또한 ProxyFactoryBean에는 **여러 개의 부가기능을 제공해주는 프록시**를 만들 수 있다. 즉 여러 개의 MethodInterceptor 구현체를 ProxyFactoryBean에 추가해줄 수 있다. 따라서 **새로운 기능을 추가하더라도 새 프록시나 팩토리 빈을 추가해줄 필요가 없다**.
 

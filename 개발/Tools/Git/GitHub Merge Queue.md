@@ -8,7 +8,7 @@ GitHub에는 원래 이를 막는 브랜치 보호 설정 "Require branches to b
 
 ## 동작 방식
 
-필수 검사를 통과한 PR은 쓰기 권한이 있는 사용자가 대기열에 넣을 수 있다. merge queue는 대기열에 들어온 PR마다 `gh-readonly-queue/{base 브랜치}/` 접두사가 붙은 임시 브랜치를 만든다. 이 임시 브랜치에는 최신 base, 대기열에서 앞선 PR들의 변경, 이 PR의 변경이 모두 들어간다. 이 묶음을 merge group이라고 부른다. merge queue는 merge group마다 CI를 요청하고, 필수 검사를 통과하면 그 임시 브랜치를 base에 머지한다. 머지 순서는 대기열에 들어온 순서(FIFO)다.
+필수 검사를 통과한 PR은 쓰기 권한이 있는 사용자가 대기열에 넣을 수 있다. merge queue는 대기열에 들어온 PR마다 `gh-readonly-queue/{base 브랜치}/` 접두사가 붙은 임시 브랜치를 만든다. 이 임시 브랜치에는 최신 base, 대기열에서 앞선 PR들의 변경, 이 PR의 변경이 모두 들어간다. 이 묶음을 merge group이라고 부른다. merge queue는 merge group마다 CI를 요청하고, 필수 검사를 통과하면 그 임시 브랜치를 base에 머지한다. 머지 순서는 대기열에 들어온 순서(FIFO)이다.
 
 PR `#1`과 `#2`가 차례로 들어오면 다음과 같이 진행된다.
 
@@ -40,7 +40,7 @@ PR을 넣을 때 대기열 맨 앞으로 보낼 수 있다. 이러면 이미 돌
 
 merge queue는 merge group의 필수 검사 결과가 보고될 때까지 기다린다. 그래서 CI가 merge group에서도 돌도록 바꿔야 한다. 이를 빠뜨리면 필수 검사가 보고되지 않아 대기열에서 머지가 실패한다.
 
-GitHub Actions에서는 `merge_group` 이벤트를 트리거에 추가한다. `merge_group`은 `pull_request`, `push`와 별개의 이벤트다. PR에서도, 대기열에서도 같은 필수 검사를 보고하는 워크플로의 예시다.
+GitHub Actions에서는 `merge_group` 이벤트를 트리거에 추가한다. `merge_group`은 `pull_request`, `push`와 별개의 이벤트이다. PR에서도, 대기열에서도 같은 필수 검사를 보고하는 워크플로의 예시이다.
 
 ```yaml
 on:
@@ -57,7 +57,7 @@ on:
 | 설정 | 내용 |
 |---|---|
 | Merge method | 대기열의 PR을 merge, rebase, squash 중 어떤 방식으로 합칠지 정한다. |
-| Build concurrency | 동시에 보낼 `merge_group` 웹훅 수, 즉 동시에 돌릴 CI 빌드 수다. 1~100. |
+| Build concurrency | 동시에 보낼 `merge_group` 웹훅 수, 즉 동시에 돌릴 CI 빌드 수이다. 1~100. |
 | Only merge non-failing pull requests | 켜면 모든 PR이 각자 필수 검사를 통과해야 머지된다. 끄면 그룹의 마지막 PR이 통과했을 때 앞선 PR이 실패했더라도 함께 머지한다. 마지막 PR의 merge group에는 앞선 변경이 모두 들어 있으므로, 그 merge group이 통과했다면 합친 결과는 검증된 셈이기 때문이다. flaky 테스트 때문에 대기열이 멈추는 것을 피하고 싶을 때 끈다. |
 | Status check timeout | CI 결과를 얼마나 기다린 뒤 실패로 볼지 정한다. |
 | Merge limits | 한 번에 base에 머지할 PR 수의 최솟값과 최댓값(1~100), 최솟값을 채우지 못했을 때 기다릴 시간을 정한다. |

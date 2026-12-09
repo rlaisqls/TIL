@@ -32,7 +32,7 @@ def iou(a, b):
 
 **mAP 계산**: 예측 bbox와 정답 bbox의 IoU가 임계값(보통 0.5) 이상이면 True Positive로 간주한다. COCO 데이터셋은 IoU 0.5~0.95를 0.05 간격으로 평가하여 평균을 낸다(mAP@[0.5:0.95]).
 
-**NMS(Non-Maximum Suppression)**: 같은 객체에 대한 중복 예측을 제거할 때 IoU를 쓴다. 가장 높은 confidence의 bbox를 남기고, 그것과 IoU가 임계값 이상인 다른 bbox를 제거하는 과정을 반복한다.
+**NMS(Non-Maximum Suppression)**: 같은 객체에 대한 중복 예측을 제거할 때 IoU를 사용한다. 가장 높은 confidence의 bbox를 남기고, 그것과 IoU가 임계값 이상인 다른 bbox를 제거하는 과정을 반복한다.
 
 ```python
 def nms(boxes, scores, threshold=0.5):

@@ -68,7 +68,7 @@ Aurora:
 
 반면 Aurora는 스토리지가 공유되므로 Failover 후에도 slot이 그대로 남아있다. Writer 인스턴스가 바뀌어도 slot 정보는 Cluster Volume에 있기 때문이다. ([Artie 블로그](https://www.artie.com/blogs/postgres-replication-slot-101-how-to-capture-cdc-without-breaking-production)에서 이 차이를 잘 설명하고 있다)
 
-PostgreSQL 17에서 `sync_replication_slots` 파라미터가 추가되어 Standby로 slot을 동기화할 수 있게 되었지만, Aurora를 쓴다면 이미 해결된 문제다.
+PostgreSQL 17에서 `sync_replication_slots` 파라미터가 추가되어 Standby로 slot을 동기화할 수 있게 되었지만, Aurora를 사용한다면 이미 해결된 문제이다.
 
 ## AWS DMS로 CDC 구성하기
 
@@ -123,7 +123,7 @@ DMS가 Kafka로 보내는 메시지는 이런 형태다:
 }
 ```
 
-`metadata.operation`은 `insert`, `update`, `delete`, `load`(Full Load 시) 중 하나다.
+`metadata.operation`은 `insert`, `update`, `delete`, `load`(Full Load 시) 중 하나이다.
 
 ## VS Debezium
 
@@ -150,7 +150,7 @@ Debezium은 "envelope" 형식을 사용한다:
 }
 ```
 
-가장 큰 차이는 **before 데이터**다. Debezium은 UPDATE/DELETE 시 변경 전 데이터를 포함할 수 있다. 이게 가능하려면 테이블에 `REPLICA IDENTITY FULL`이 설정되어 있어야 한다:
+가장 큰 차이는 **before 데이터**이다. Debezium은 UPDATE/DELETE 시 변경 전 데이터를 포함할 수 있다. 이게 가능하려면 테이블에 `REPLICA IDENTITY FULL`이 설정되어 있어야 한다:
 
 ```sql
 ALTER TABLE users REPLICA IDENTITY FULL;

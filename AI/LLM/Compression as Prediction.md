@@ -1,4 +1,4 @@
-- 좋은 압축기는 좋은 예측기다. 압축률과 예측 성능은 같은 것을 다르게 측정한 값이다.
+- 좋은 압축기는 좋은 예측기이다. 압축률과 예측 성능은 같은 것을 다르게 측정한 값이다.
 - 산술부호화에서 심볼 `x`의 코드 길이는 `-log_2 p(x)` 비트이다. 즉 **총 압축 비트 수 = 모델의 negative log-likelihood**가 된다.
   - 언어모델의 학습 목표(cross entropy 최소화)가 곧 압축률 최대화이다.
   - 역으로, 확률분포를 명시적으로 갖지 않는 압축기(gzip 등)도 "예측기"로 쓸 수 있다.
@@ -11,7 +11,7 @@
   - 논문에 이미 "임의의 압축기를 조건부 생성 모델로 쓸 수 있다"는 절이 있다.
   - 스케일링 법칙, 토크나이제이션, in-context learning을 압축 관점으로 재해석한다.
 - **"Low-Resource" Text Classification: A Parameter-Free Classification Method with Compressors** (Findings of ACL 2023) <https://aclanthology.org/2023.findings-acl.426/>
-  - gzip + kNN으로 학습 파라미터 0개로 OOD 벤치마크에서 BERT를 이겼다는 결과, NCD(Normalized Compression Distance)를 거리 함수로 쓴다.
+  - gzip + kNN으로 학습 파라미터 0개로 OOD 벤치마크에서 BERT를 이겼다는 결과, NCD(Normalized Compression Distance)를 거리 함수로 사용한다.
   - 단, 재현 검증에서 문제가 지적됐다: k=2 tie-breaking을 "둘 중 하나만 맞으면 정답"으로 세어 top-2 정확도를 보고했고, 일부 데이터셋에 test-train 누출이 있었다. <https://kenschutte.com/gzip-knn-paper/>, <https://kenschutte.com/gzip-knn-paper2/>
   - bag-of-words kNN과 비교하면 gzip의 우위가 크지 않다는 후속 논문도 있다. <https://arxiv.org/abs/2307.15002>
 
@@ -53,7 +53,7 @@ Grant Sanderson의 3부작. 원래는 "LLM 사전학습에 왜 cross-entropy를 
 - **핵심 성질** H(p, q) 는 q = p 일 때 최소이고 그 최솟값은 H(p) 이다. 모델이 아무리 좋아져도 데이터 자체의 엔트로피 아래로는 손실이 내려가지 않는다.
 - **KL divergence** D_KL(p‖q) = Σ p_i log(p_i / q_i) = H(p, q) - H(p). 틀린 모델 q로 압축했을 때 최적보다 더 쓰는 비트 수이다. H(p)는 모델과 무관한 상수라서 cross-entropy를 줄이는 것과 KL을 줄이는 것은 같은 최적화이다.
 - **Distillation** 사전학습은 원-핫 정답으로 배우지만, 큰 모델(teacher)의 출력 분포 전체를 p로 두고 작은 모델(student)을 Σ p_i(-log q_i) 로 학습시키면 토큰마다 정답 하나보다 훨씬 많은 정보를 받는다.
-- **압축으로 문서 간 거리 재기** 영상은 압축기로 언어 계통수를 그린 연구(Benedetto, Caglioti, Loreto, *Language Trees and Zipping*, PRL 2002)도 소개한다. 텍스트 A 뒤에 B의 짧은 조각 b를 붙여 압축할 때 늘어나는 길이를 Δ_Ab 라 하고, S_AB = (Δ_Ab - Δ_Bb) / |b| 를 두 문서의 차이로 쓴다. Δ_Ab 는 A로 학습된 압축기로 b를 부호화한 비용, 곧 cross-entropy의 추정치이고, Δ_Bb 를 빼면 KL divergence와 같은 꼴이 된다. 위의 gzip + kNN 분류와 같은 아이디어이다.
+- **압축으로 문서 간 거리 재기** 영상은 압축기로 언어 계통수를 그린 연구(Benedetto, Caglioti, Loreto, *Language Trees and Zipping*, PRL 2002)도 소개한다. 텍스트 A 뒤에 B의 짧은 조각 b를 붙여 압축할 때 늘어나는 길이를 Δ_Ab 라 하고, S_AB = (Δ_Ab - Δ_Bb) / |b| 를 두 문서의 차이로 사용한다. Δ_Ab 는 A로 학습된 압축기로 b를 부호화한 비용, 곧 cross-entropy의 추정치이고, Δ_Bb 를 빼면 KL divergence와 같은 꼴이 된다. 위의 gzip + kNN 분류와 같은 아이디어이다.
 
 ---
 참고

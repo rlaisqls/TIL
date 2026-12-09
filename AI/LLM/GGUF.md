@@ -28,7 +28,7 @@ GGUF 파일은 크게 헤더, 메타데이터, 텐서 정보, 텐서 데이터�
 
 **Metadata (KV pairs)**
 
-- 키는 문자열, 값은 타입이 지정된 데이터(uint32, float32, string, array 등)다
+- 키는 문자열, 값은 타입이 지정된 데이터(uint32, float32, string, array 등)이다
 - 표준화된 키 규칙이 있다. 예를 들어:
   - `general.architecture`: 모델 아키텍처 (llama, mistral, phi 등)
   - `general.name`: 모델 이름

@@ -3,7 +3,7 @@
   - 이 보장이 깨질 수 있는 코드를 unsound하다고 한다.
 - safe 함수는 어떤 인자로 호출되어도 UB를 일으키면 안 된다. 그럴 수 있다면 함수 내부가 `unsafe` 블록으로 감싸져 있어도 그 함수는 unsound하다.
   - 호출자가 지켜야 할 조건이 있으면 함수를 `unsafe fn`으로 표시하고, 그 조건을 `# Safety` 문서에 적는다. 이렇게 하면 조건을 지킬 책임이 호출자에게 넘어간다.
-- 공식 용어다. Rustonomicon과 Unsafe Code Guidelines 용어집에서 정의하고, rust-lang/rust 이슈 트래커에서는 `I-unsound` 라벨로 soundness 버그를 분류한다.
+- 공식 용어이다. Rustonomicon과 Unsafe Code Guidelines 용어집에서 정의하고, rust-lang/rust 이슈 트래커에서는 `I-unsound` 라벨로 soundness 버그를 분류한다.
 
 ### 예시
 

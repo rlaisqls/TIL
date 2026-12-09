@@ -155,7 +155,7 @@ NFS 같은 네트워크 마운트에서 부팅 지연을 피하는 데 유용하
 
 **nspawn**
 
-`systemd-nspawn`은 chroot의 상위 호환이다. 별도의 파일시스템 트리를 격리된 네임스페이스에서 실행한다. Docker보다 가볍고, OS 테스트나 빌드 환경 격리에 쓴다.
+`systemd-nspawn`은 chroot의 상위 호환이다. 별도의 파일시스템 트리를 격리된 네임스페이스에서 실행한다. Docker보다 가볍고, OS 테스트나 빌드 환경 격리에 사용한다.
 
 ```bash
 systemd-nspawn -D /var/lib/machines/testenv --boot
@@ -173,7 +173,7 @@ loginctl user-status rlaisqls    # 사용자의 프로세스 트리
 loginctl enable-linger rlaisqls  # 로그아웃 후에도 사용자 서비스 유지
 ```
 
-`enable-linger`는 사용자가 로그인하지 않아도 해당 사용자의 systemd 유저 인스턴스를 유지한다. 비대화형 서비스를 일반 유저 권한으로 돌릴 때 쓴다.
+`enable-linger`는 사용자가 로그인하지 않아도 해당 사용자의 systemd 유저 인스턴스를 유지한다. 비대화형 서비스를 일반 유저 권한으로 돌릴 때 사용한다.
 
 **사용자 단위 서비스**
 

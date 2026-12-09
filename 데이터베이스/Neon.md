@@ -37,7 +37,7 @@ client ──▶ proxy ──▶ compute (Postgres + neon 확장)
 
 컴퓨트는 버퍼 캐시와 Local File Cache에 없는 페이지를 pageserver에 `(relation, block, LSN)`으로 요청한다. pageserver는 그 LSN 시점의 페이지를 이미지 + WAL replay로 재구성해 돌려준다.
 
-- **last-written LSN** 컴퓨트는 페이지를 evict할 때 그 페이지의 LSN을 기억했다가 다시 읽을 때 쓴다. 항상 최신 LSN으로 요청해도 결과는 맞지만, pageserver가 최근 WAL이 도착할 때까지 기다려야 해서 느리다.
+- **last-written LSN** 컴퓨트는 페이지를 evict할 때 그 페이지의 LSN을 기억했다가 다시 읽을 때 사용한다. 항상 최신 LSN으로 요청해도 결과는 맞지만, pageserver가 최근 WAL이 도착할 때까지 기다려야 해서 느리다.
 - **backpressure** 요청한 LSN의 WAL이 아직 pageserver에 안 왔으면 pageserver는 도착할 때까지 기다린다. 이 지연이 커지지 않도록 `max_replication_{write,flush,apply}_lag`로 backpressure를 건다.
 - **prefetch** pageserver까지 왕복 지연이 로컬 디스크보다 훨씬 크고 OS readahead도 못 쓰기 때문에 prefetch 패치가 성능에 결정적이다.
 - **WAL redo** Postgres 바이너리를 `--wal-redo` 모드로 별도 프로세스에서 돌린다. redo 로직을 Rust로 다시 짜는 대신 Postgres 코드를 재사용하고, 악의적인 WAL에 대비해 seccomp로 샌드박싱한다.
@@ -51,7 +51,7 @@ pageserver는 key(relation+block) × LSN 2차원 공간을 불변(immutable) 파
 - **Image layer** 특정 LSN 시점의 key 범위 스냅샷
 - **flush와 compaction** 메모리가 차면 L0 delta로 flush하고, L0가 쌓이면 compaction이 key 범위별 L1로 다시 자른다. 모든 layer는 S3에 올라가고, 로컬에 없으면 S3에서 받아온다.
 - **브랜치와 PITR** 브랜치는 부모 타임라인과 분기 LSN(`ancestor_lsn`)만 기록한다.
-  - 자식 브랜치에서 수정되지 않은 페이지는 부모의 layer를 분기 LSN 기준으로 읽으므로, 브랜치 생성은 복사 없는 copy-on-write다.
+  - 자식 브랜치에서 수정되지 않은 페이지는 부모의 layer를 분기 LSN 기준으로 읽으므로, 브랜치 생성은 복사 없는 copy-on-write이다.
   - 과거 LSN에서 브랜치를 따는 것이 곧 PITR이다.
 - **GC** GC horizon(기본 64MB, PITR 보존 기간으로 조정)보다 오래됐고 더 새 버전이 있으며 자식 브랜치가 참조하지 않는 layer를 지운다.
 
@@ -68,7 +68,7 @@ pageserver는 key(relation+block) × LSN 2차원 공간을 불변(immutable) 파
 
 ## 현재 상태 (2026-12 기준)
 
-관리형 서비스는 빠르게 움직이지만 오픈소스 저장소는 멈춰 있다. 같은 엔진이 두 갈래로 갈라진 상태다.
+관리형 서비스는 빠르게 움직이지만 오픈소스 저장소는 멈춰 있다. 같은 엔진이 두 갈래로 갈라진 상태이다.
 
 ### 회사와 제품
 

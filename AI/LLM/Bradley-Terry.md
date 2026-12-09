@@ -9,7 +9,7 @@ Bradley-Terry 모델의 핵심 아이디어는 각 항목 i에 양수 파라미�
 P(i > j) = pᵢ / (pᵢ + pⱼ)
 ```
 
-pᵢ는 항목 i의 "강도"를 나타내는 파라미터다. pᵢ가 클수록 다른 항목에 대해 선호될 확률이 높아진다.
+pᵢ는 항목 i의 "강도"를 나타내는 파라미터이다. pᵢ가 클수록 다른 항목에 대해 선호될 확률이 높아진다.
 
 구체적인 숫자로 살펴보자. 세 팀 A, B, C의 강도가 각각 pₐ = 5, p_B = 3, p_C = 2라면:
 
@@ -32,7 +32,7 @@ P(i > j) = pᵢ / (pᵢ + pⱼ)
           = σ(βᵢ − βⱼ)
 ```
 
-여기서 σ(x) = 1 / (1 + e⁻ˣ)는 시그모이드 함수다.
+여기서 σ(x) = 1 / (1 + e⁻ˣ)는 시그모이드 함수이다.
 
 왜 이 변환이 유용할까?
 
@@ -58,13 +58,13 @@ n번의 비교에서 i가 j를 이긴 횟수를 wᵢⱼ라 하면, 전체 로그
 ∂ℓ/∂βᵢ = Σ_{j≠i} [ wᵢⱼ − (wᵢⱼ + wⱼᵢ) · σ(βᵢ − βⱼ) ]
 ```
 
-직관적으로 해석하면, wᵢⱼ는 i가 j를 이긴 실제 횟수이고 (wᵢⱼ + wⱼᵢ) · σ(βᵢ − βⱼ)는 현재 모델이 예측하는 기대 승리 횟수다. 그래디언트가 0이 되는 지점, 즉 실제 승리 횟수와 기대 승리 횟수가 일치하는 지점이 MLE(Maximum Likelihood Estimate)다.
+직관적으로 해석하면, wᵢⱼ는 i가 j를 이긴 실제 횟수이고 (wᵢⱼ + wⱼᵢ) · σ(βᵢ − βⱼ)는 현재 모델이 예측하는 기대 승리 횟수이다. 그래디언트가 0이 되는 지점, 즉 실제 승리 횟수와 기대 승리 횟수가 일치하는 지점이 MLE(Maximum Likelihood Estimate)이다.
 
 이 최적화 문제는 로그 우도가 오목(concave)하므로 전역 최솟값이 보장된다. 실제로는 경사하강법 또는 Newton-Raphson 방법으로 풀 수 있고, MM(Minorization-Maximization) 알고리즘을 사용한 반복법도 널리 쓰인다.
 
 ## Elo 레이팅과의 관계
 
-체스에서 사용되는 Elo 레이팅 시스템은 사실 Bradley-Terry 모델의 특수한 경우다.
+체스에서 사용되는 Elo 레이팅 시스템은 사실 Bradley-Terry 모델의 특수한 경우이다.
 
 Elo에서 플레이어 A의 레이팅이 Rₐ, B의 레이팅이 R_B일 때 A의 기대 승률은 다음과 같다.
 
@@ -78,7 +78,7 @@ Bradley-Terry의 로지스틱 형태 `P(A > B) = σ(βₐ − β_B)`와 비교�
 
 ## RLHF에서 활용
 
-Bradley-Terry 모델이 가장 주목받는 분야는 LLM의 RLHF(Reinforcement Learning from Human Feedback)다. 구체적으로 reward model 학습에 핵심적으로 사용된다.
+Bradley-Terry 모델이 가장 주목받는 분야는 LLM의 RLHF(Reinforcement Learning from Human Feedback)이다. 구체적으로 reward model 학습에 핵심적으로 사용된다.
 
 RLHF의 전체 파이프라인은 다음과 같다.
 
@@ -88,7 +88,7 @@ RLHF의 전체 파이프라인은 다음과 같다.
 
 **Reward Model 학습**
 
-프롬프트 x에 대해 모델이 두 개의 응답 y_w(선호됨)와 y_l(비선호됨)을 생성하고, 인간 평가자가 y_w를 선택한 데이터가 주어진다. reward model r_θ(x, y)는 프롬프트-응답 쌍에 대해 스칼라 점수를 출력하는 함수다.
+프롬프트 x에 대해 모델이 두 개의 응답 y_w(선호됨)와 y_l(비선호됨)을 생성하고, 인간 평가자가 y_w를 선택한 데이터가 주어진다. reward model r_θ(x, y)는 프롬프트-응답 쌍에 대해 스칼라 점수를 출력하는 함수이다.
 
 Bradley-Terry 모델을 적용하면, y_w가 y_l보다 선호될 확률은 다음과 같다.
 
@@ -134,7 +134,7 @@ RLHF의 RL 단계에서 최적 정책(optimal policy)은 다음과 같이 유도
 π*(y|x) = (1/Z(x)) · π_ref(y|x) · exp(r(x,y) / β)
 ```
 
-여기서 π_ref는 SFT 모델(reference policy), β는 KL 제약의 강도, Z(x)는 정규화 상수다.
+여기서 π_ref는 SFT 모델(reference policy), β는 KL 제약의 강도, Z(x)는 정규화 상수이다.
 
 이를 reward에 대해 역으로 풀면 다음과 같다.
 

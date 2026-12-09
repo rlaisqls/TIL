@@ -1,11 +1,11 @@
 
-Qwen3는 Alibaba Qwen 팀에서 2025년 5월에 공개한 LLM 시리즈다. Dense 모델 6개(0.6B~32B)와 MoE 모델 2개(30B-A3B, 235B-A22B), 총 8개 모델로 구성된다. 전 모델이 thinking(Chain-of-Thought) 모드를 기본 지원하며, 사용자가 thinking ON/OFF를 전환할 수 있는 "hybrid thinking" 설계가 특징이다. ([Qwen3 Blog](https://qwenlm.github.io/blog/qwen3/), [Technical Report](https://arxiv.org/abs/2505.09388))
+Qwen3는 Alibaba Qwen 팀에서 2025년 5월에 공개한 LLM 시리즈이다. Dense 모델 6개(0.6B~32B)와 MoE 모델 2개(30B-A3B, 235B-A22B), 총 8개 모델로 구성된다. 전 모델이 thinking(Chain-of-Thought) 모드를 기본 지원하며, 사용자가 thinking ON/OFF를 전환할 수 있는 "hybrid thinking" 설계가 특징이다. ([Qwen3 Blog](https://qwenlm.github.io/blog/qwen3/), [Technical Report](https://arxiv.org/abs/2505.09388))
 
 ## 모델
 
 **Dense 모델**
 
-Dense 모델은 모든 파라미터가 항상 활성화되는 일반적인 Transformer 구조다. 입력 토큰이 들어오면 모든 레이어의 모든 가중치를 거쳐 출력이 나온다. 각 레이어는 Multi-Head Attention과 Feed-Forward Network(FFN)으로 구성되며, 토큰 하나를 처리할 때 모델의 전체 파라미터가 연산에 참여한다. 따라서 파라미터 수가 곧 연산량에 비례하고, VRAM 사용량과 처리 속도가 파라미터 수에 직결된다. ([HuggingFace Qwen3 Collection](https://huggingface.co/collections/Qwen/qwen3-67dd247413f0e2e4f653967f))
+Dense 모델은 모든 파라미터가 항상 활성화되는 일반적인 Transformer 구조이다. 입력 토큰이 들어오면 모든 레이어의 모든 가중치를 거쳐 출력이 나온다. 각 레이어는 Multi-Head Attention과 Feed-Forward Network(FFN)으로 구성되며, 토큰 하나를 처리할 때 모델의 전체 파라미터가 연산에 참여한다. 따라서 파라미터 수가 곧 연산량에 비례하고, VRAM 사용량과 처리 속도가 파라미터 수에 직결된다. ([HuggingFace Qwen3 Collection](https://huggingface.co/collections/Qwen/qwen3-67dd247413f0e2e4f653967f))
 
 - **Qwen3-0.6B**: 6억 파라미터. FP16 기준 약 1.2GB. 임베딩, 모바일, 초경량 추론 용도. 단일 CPU에서도 실시간 추론이 가능한 수준이다.
 - **Qwen3-1.7B**: 17억 파라미터. FP16 기준 약 3.4GB. 경량 로컬 추론. 4GB VRAM GPU에서 서빙 가능하다.
@@ -14,11 +14,11 @@ Dense 모델은 모든 파라미터가 항상 활성화되는 일반적인 Trans
 - **Qwen3-14B**: 140억 파라미터. FP16 기준 약 28GB. 중간 사이즈 범용 모델. 24GB GPU에서는 양자화가 필요하고, 32GB 이상에서 FP16 서빙이 가능하다.
 - **Qwen3-32B**: 320억 파라미터. FP16 기준 약 64GB. 고성능 모델로 코딩/수학에 강하다. A100 80GB 단일 GPU에서 FP16 서빙이 가능하며, 24GB GPU에서는 GPTQ-Int4로 약 18GB까지 줄여 서빙할 수 있다.
 
-FP16에서 파라미터 하나가 2바이트를 차지하므로, 모델 크기(바이트) = 파라미터 수 × 2다. 예를 들어 32B 모델은 32 × 10⁹ × 2 = 64GB가 된다.
+FP16에서 파라미터 하나가 2바이트를 차지하므로, 모델 크기(바이트) = 파라미터 수 × 2이다. 예를 들어 32B 모델은 32 × 10⁹ × 2 = 64GB가 된다.
 
 **MoE 모델**
 
-MoE(Mixture of Experts)는 다수의 전문가(expert) FFN 블록을 두고, 라우터가 입력 토큰마다 일부 expert만 선택하여 활성화하는 구조다. 총 파라미터는 크지만 추론 시 활성 파라미터가 적어, Dense 대비 같은 연산량으로 더 큰 모델의 성능을 낼 수 있다. ([Technical Report §2.1](https://arxiv.org/abs/2505.09388))
+MoE(Mixture of Experts)는 다수의 전문가(expert) FFN 블록을 두고, 라우터가 입력 토큰마다 일부 expert만 선택하여 활성화하는 구조이다. 총 파라미터는 크지만 추론 시 활성 파라미터가 적어, Dense 대비 같은 연산량으로 더 큰 모델의 성능을 낼 수 있다. ([Technical Report §2.1](https://arxiv.org/abs/2505.09388))
 
 - **Qwen3-30B-A3B**: 총 310억 파라미터 중 30억 활성. 128개 expert 중 8개 활성. 경량 MoE로 엣지/모바일에 적합하다. Dense 3B 모델과 비슷한 연산량이면서 30B급 지식을 갖는다.
 - **Qwen3-235B-A22B**: 총 2350억 파라미터 중 220억 활성. 128개 expert 중 8개 활성. 플래그십 모델이다. Dense 22B 수준의 연산량으로 235B급 성능을 낸다.
@@ -38,7 +38,7 @@ output = sum(topk_weights[i] * expert[topk_indices[i]](hidden_state) for i in ra
 
 1. **연산 효율**: 토큰 하나를 처리할 때 128개 expert 중 8개만 실행하므로, FFN의 연산량이 8/128 = 6.25%로 줄어든다. Attention 레이어는 모든 토큰에 대해 동일하게 실행되므로, 전체 연산량 감소는 FFN 비중에 비례한다. Transformer에서 FFN이 전체 연산의 약 2/3를 차지하므로, 대략 전체 연산의 60% 이상이 절약된다.
 
-2. **메모리 비효율**: 반면 128개 expert의 가중치를 전부 GPU 메모리에 올려두어야 하므로, 활성 파라미터는 22B지만 VRAM은 235B 전체에 대해 필요하다. Qwen3-235B-A22B의 FP16 모델 크기가 약 470GB인 이유다.
+2. **메모리 비효율**: 반면 128개 expert의 가중치를 전부 GPU 메모리에 올려두어야 하므로, 활성 파라미터는 22B지만 VRAM은 235B 전체에 대해 필요하다. Qwen3-235B-A22B의 FP16 모델 크기가 약 470GB인 이유이다.
 
 3. **낮은 GPU Utilization**: 매 토큰마다 128개 expert 중 8개만 사용하므로, 대부분의 가중치가 메모리에 있지만 연산에 참여하지 않는다. 단일 요청 기준 GPU compute utilization이 35~40% 수준으로 낮다. 이는 배치 크기를 키워 서로 다른 요청이 서로 다른 expert를 사용하게 하면 개선된다.
 
@@ -49,7 +49,7 @@ output = sum(topk_weights[i] * expert[topk_indices[i]](hidden_state) for i in ra
 **학습 단계별**
 
 - **Base**: 사전학습(pretraining)만 완료된 모델. 텍스트 이어쓰기(completion)만 가능하며, 대화나 지시 수행은 불가능하다. fine-tuning의 출발점으로 사용한다.
-- **기본 (접미사 없음)**: Instruct 튜닝이 완료된 모델. SFT(Supervised Fine-Tuning) + RLHF(Reinforcement Learning from Human Feedback)를 거쳐 사용자 지시를 따르도록 학습된 상태다. thinking 모드를 ON/OFF할 수 있는 hybrid thinking을 지원한다.
+- **기본 (접미사 없음)**: Instruct 튜닝이 완료된 모델. SFT(Supervised Fine-Tuning) + RLHF(Reinforcement Learning from Human Feedback)를 거쳐 사용자 지시를 따르도록 학습된 상태이다. thinking 모드를 ON/OFF할 수 있는 hybrid thinking을 지원한다.
 
 **2507 업데이트 (2025년 7월)**
 
@@ -69,7 +69,7 @@ FP8(8비트 부동소수점)은 IEEE 754 확장 포맷으로, 두 가지 변형�
 - **E4M3**: 지수(exponent) 4비트, 가수(mantissa) 3비트. 표현 가능한 동적 범위가 넓어 가중치 저장에 적합하다. ±240 범위를 표현할 수 있다.
 - **E5M2**: 지수 5비트, 가수 2비트. 더 넓은 범위를 표현하지만 정밀도가 낮다. 주로 gradient 저장에 사용된다.
 
-LLM 양자화에서는 E4M3이 표준이다. FP16 대비 크기가 정확히 50%이며, 부동소수점 형식을 유지하므로 정수 양자화와 달리 dequantize 없이 바로 연산이 가능하다. NVIDIA H100의 FP8 Tensor Core가 이를 하드웨어 수준에서 지원하므로, H100 이상에서는 FP8이 가장 효율적인 선택지다. ([H100 Datasheet](https://www.nvidia.com/en-us/data-center/h100/))
+LLM 양자화에서는 E4M3이 표준이다. FP16 대비 크기가 정확히 50%이며, 부동소수점 형식을 유지하므로 정수 양자화와 달리 dequantize 없이 바로 연산이 가능하다. NVIDIA H100의 FP8 Tensor Core가 이를 하드웨어 수준에서 지원하므로, H100 이상에서는 FP8이 가장 효율적인 선택지이다. ([H100 Datasheet](https://www.nvidia.com/en-us/data-center/h100/))
 
 - 서빙 프레임워크: vLLM, TGI, SGLang
 - 크기: 원본의 약 50%
@@ -110,7 +110,7 @@ AWQ(Activation-Aware Weight Quantization)는 "모든 가중치가 동등하게 �
 
 **[GGUF](https://github.com/ggerganov/ggml/blob/master/docs/gguf.md)**
 
-GGUF는 llama.cpp 전용 모델 파일 포맷이자 양자화 체계다. ([GGUF 스펙](https://github.com/ggerganov/ggml/blob/master/docs/gguf.md)) 가중치, 토크나이저, 모델 설정을 단일 파일에 담으며, CPU/GPU 모두에서 실행 가능하다. 양자화 레벨이 가장 다양한데, llama.cpp가 CPU/저사양 환경부터 고성능 GPU까지 넓은 범위를 타겟으로 하기 때문이다.
+GGUF는 llama.cpp 전용 모델 파일 포맷이자 양자화 체계이다. ([GGUF 스펙](https://github.com/ggerganov/ggml/blob/master/docs/gguf.md)) 가중치, 토크나이저, 모델 설정을 단일 파일에 담으며, CPU/GPU 모두에서 실행 가능하다. 양자화 레벨이 가장 다양한데, llama.cpp가 CPU/저사양 환경부터 고성능 GPU까지 넓은 범위를 타겟으로 하기 때문이다.
 
 타입 이름의 규칙은 `Q{비트수}_{방식}`이다. K-quant 계열은 super-block 구조를 사용하여 가중치 중요도에 따라 비트를 차등 할당한다:
 
@@ -181,7 +181,7 @@ Apple이 만든 Apple Silicon(M1~M4) 전용 프레임워크다. ([MLX](https://g
 - **Activation memory**: forward pass 중간 결과. 배치 크기에 비례한다.
 - **CUDA context**: GPU 드라이버와 CUDA 런타임이 차지하는 고정 오버헤드. GPU당 약 500MB~1GB.
 
-따라서 실제 필요 VRAM은 "모델 크기 + KV cache + activation + CUDA context"다. 모델 크기 대비 10~20% 이상의 여유가 필요하고, 높은 동시 처리를 원하면 KV cache 공간을 더 확보해야 한다.
+따라서 실제 필요 VRAM은 "모델 크기 + KV cache + activation + CUDA context"이다. 모델 크기 대비 10~20% 이상의 여유가 필요하고, 높은 동시 처리를 원하면 KV cache 공간을 더 확보해야 한다.
 
 **Qwen3-235B-A22B 포맷별 크기**
 
@@ -196,7 +196,7 @@ GPTQ-Int4가 GGUF Q4_K_M보다 파일 크기가 작은데(120GB vs 133GB) 더 �
 
 - **vLLM + FP8**: 불가능. 모델만 약 235GB로 2장(160GB)에 들어가지 않는다.
 - **vLLM + GPTQ-Int4**: 불가능. GPTQ+MoE 조합이 미구현이다. fused Marlin MoE 모듈에서 `NotImplementedError`가 발생한다. ([vllm#22906](https://github.com/vllm-project/vllm/issues/22906))
-- **SGLang + GPTQ-Int4**: 불가능. 공식 최소 구성이 `--tp 4`다. ([GPTQ-Int4 Model Card](https://huggingface.co/Qwen/Qwen3-235B-A22B-GPTQ-Int4)) 모델 120GB를 2장에 올리면 GPU당 여유가 약 20GB인데, SGLang의 KV cache 사전 할당 + activation 버퍼 + CUDA context를 감당하기에 부족하다.
+- **SGLang + GPTQ-Int4**: 불가능. 공식 최소 구성이 `--tp 4`이다. ([GPTQ-Int4 Model Card](https://huggingface.co/Qwen/Qwen3-235B-A22B-GPTQ-Int4)) 모델 120GB를 2장에 올리면 GPU당 여유가 약 20GB인데, SGLang의 KV cache 사전 할당 + activation 버퍼 + CUDA context를 감당하기에 부족하다.
 - **TGI**: 불가능. maintenance mode로 Qwen3 MoE를 지원하지 않는다.
 - **llama.cpp + GGUF Q4_K_M**: 가능. 133GB 모델을 2장(160GB)에 적재하고, `--split-mode row`로 MoE expert를 GPU 간 균등 분할한다. KV cache 동적 할당으로 남은 약 27GB를 유연하게 사용한다.
 

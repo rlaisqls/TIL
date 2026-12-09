@@ -17,7 +17,7 @@
 
 `cat /etc/shells` 명령어를 통해 /etc/shells 파일을 보면 현재 운영체제 환경에서 사용할 수 있는 쉘의 종류를 확인할 수 있다. bash, zsh, ksh 등 다양한 쉘의 종류가 있다. 
 
-다양한 쉘의 종류가 있으며 대부분 bash나 zsh를 많이 쓴다.
+다양한 쉘의 종류가 있으며 대부분 bash나 zsh를 많이 사용한다.
 
 ```bash
 # List of acceptable shells for chpass(1).

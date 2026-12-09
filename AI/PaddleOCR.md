@@ -37,7 +37,7 @@ pp_structurev3 등에선 내부적으로 여러 모델이 순차적으로 실행
 
 - **UVDoc**: 문서 unwarping. 카메라로 찍은 문서가 휘어져 있으면 펴준다.
 - **PP-LCNet_x1_0_doc_ori**: 문서가 90도, 180도 돌아가 있으면 바로잡는다.
-- **PP-LCNet_x1_0_textline_ori**: 텍스트 라인 방향 분류. 세로쓰기 같은 거 처리할 때 쓴다.
+- **PP-LCNet_x1_0_textline_ori**: 텍스트 라인 방향 분류. 세로쓰기 같은 거 처리할 때 사용한다.
 
 `--use_doc_orientation_classify False --use_doc_unwarping False` 옵션으로 끌 수 있는데, 스캔 문서처럼 이미 정렬된 이미지면 끄는 게 빠르다.
 

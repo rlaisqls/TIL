@@ -4,7 +4,7 @@ Trunk-Based Development(TBD)는 모든 개발자가 trunk라는 브랜치 하나
 
 DORA는 TBD를 제대로 하고 있는지를 확인할 수 있는 세가지 기준을 제안한다([DORA: Trunk-based development](https://dora.dev/capabilities/trunk-based-development/)).
 
-- 레포의 활성 브랜치가 세 개 이하다.
+- 레포의 활성 브랜치가 세 개 이하이다.
 - 브랜치를 하루에 한 번 이상 trunk에 머지한다.
 - 코드 프리즈와 별도의 통합 기간이 없다.
 
@@ -49,14 +49,14 @@ ThoughtWorks는 Go CI 서버의 ORM을 iBatis에서 Hibernate로 바꿀 때 이 
 
 ## 릴리스 방식
 
-TBD에서 릴리스하는 방법은 두 가지다.
+TBD에서 릴리스하는 방법은 두 가지이다.
 
 - **trunk에서 바로 릴리스**: 하루에도 여러 번 배포하는 팀은 릴리스 브랜치 없이 trunk 커밋을 그대로 배포한다. 버그가 나면 trunk에서 고쳐 다시 배포한다(fix forward).
 - **릴리스 브랜치**: 한 달에 한 번처럼 배포 주기가 길면 릴리스 며칠 전에 trunk에서 릴리스 브랜치를 딴다([Branch for release](https://trunkbaseddevelopment.com/branch-for-release/)). 릴리스 브랜치에서는 개발하지 않고, 릴리스가 끝나고 얼마 뒤 지운다. HEAD에 아직 내보내면 안 되는 커밋이 있으면 HEAD보다 앞선 커밋에서 따도 된다.
 
 릴리스 브랜치에서 버그가 나면 trunk에서 먼저 버그를 재현하는 테스트와 함께 고치고, CI를 통과한 커밋을 릴리스 브랜치로 cherry-pick한다. 방향은 trunk → 릴리스 브랜치 하나뿐이다. 릴리스 브랜치에서 먼저 고치면 trunk로 옮기는 것을 잊었을 때 다음 릴리스에서 같은 버그가 다시 나온다.
 
-trunk에서 고친 커밋을 릴리스 브랜치에 옮기는 예시다.
+trunk에서 고친 커밋을 릴리스 브랜치에 옮기는 예시이다.
 
 ```bash
 git switch main
@@ -65,7 +65,7 @@ git switch release/1.4
 git cherry-pick -x <수정 커밋>   # -x: 원본 커밋 해시를 메시지에 남긴다
 ```
 
-Go 프로젝트가 이 방식을 쓴다. 수정은 항상 main에 먼저 들어가고, 백포트는 승인을 받은 뒤 최근 두 릴리스 브랜치에만 cherry-pick한다. 보안 수정, 우회 방법이 없는 심각한 문제, 문서 수정이 아니면 기본적으로 백포트하지 않는다.
+Go 프로젝트가 이 방식을 사용한다. 수정은 항상 main에 먼저 들어가고, 백포트는 승인을 받은 뒤 최근 두 릴리스 브랜치에만 cherry-pick한다. 보안 수정, 우회 방법이 없는 심각한 문제, 문서 수정이 아니면 기본적으로 백포트하지 않는다.
 
 ## 다른 브랜치 전략과 비교
 
@@ -78,18 +78,18 @@ Go 프로젝트가 이 방식을 쓴다. 수정은 항상 main에 먼저 들어�
 
 trunkbaseddevelopment.com은 GitHub Flow가 PR 기반 TBD와 거의 같고, 차이는 어디서 배포하느냐뿐이라고 본다([Alternative branching models](https://trunkbaseddevelopment.com/alternative-branching-models/)). 이 비교는 2018년경 GitHub 가이드처럼 feature 브랜치를 배포해 확인한 뒤 머지하는 GitHub Flow를 기준으로 한다. 머지한 뒤 master에서 배포하는 2011년 원래 글의 방식은 배포 위치가 TBD와 같지만 브랜치 수명에 제한이 없다. 원래 글은 2주 동안 커밋 50개를 쌓은 feature 브랜치도 같은 흐름으로 다룰 수 있다고 쓴다. 머지 전에 배포하는 방식에서는 배포만 하고 머지하지 않으면 다음 배포에서 그 변경이 빠진다. 브랜치에 trunk의 이전 릴리스 내용이 없으면 배포 자체가 회귀가 된다. GitFlow는 여러 그룹이 `develop`, `release` 같은 브랜치에서 동시에 오래 작업하는 구조라서 TBD와 함께 쓸 수 없다고 본다.
 
-## "mainline"이라는 말
+## main line
 
-mainline은 문서에 따라 정반대의 뜻으로 쓰인다.
+main line은 문서에 따라 정반대의 뜻으로 쓰인다.
 
-- DORA와 Fowler는 mainline을 trunk, `main`과 같은 뜻으로 쓴다. 이때 "mainline 개발"은 TBD와 같은 말이다.
+- DORA와 Fowler는 mainline을 trunk, `main`과 같은 뜻으로 사용한다. 이때 "mainline 개발"은 TBD와 같은 말이다.
 - trunkbaseddevelopment.com은 ClearCase 시절에 퍼진 "Mainline" 브랜치 모델을 TBD의 반대로 소개한다. 이 모델에서는 영원히 사는 mainline에서 프로젝트 브랜치를 따서 오래 개발하고, 그 브랜치에서 릴리스한 뒤 mainline으로 크게 머지한다. cherry-pick은 거의 쓰지 않고 "아직 안 합친 것 전부"를 합친다.
 
 그래서 mainline이라는 단어가 나오면 trunk를 가리키는지, 이 옛 모델을 가리키는지 문맥으로 확인해야 한다.
 
 ## 배포 파이프라인과의 관계
 
-TBD에서는 trunk 커밋 하나가 곧 배포 후보다. 그 커밋으로 아티팩트를 한 번만 빌드하고, 같은 아티팩트를 dev → staging → prod로 옮기면 dev에서 검증한 것과 prod에 나가는 것이 같다. 환경마다 브랜치를 두고 따로 빌드하면 이 보장이 깨진다. [Kargo](../../../../DevOps/Kubernetes/tools/Argo/Kargo.md)는 이렇게 한 번 빌드한 아티팩트를 환경 사이로 옮기는 과정을 관리하는 도구라서 TBD와 잘 맞는다.
+TBD에서는 trunk 커밋 하나가 곧 배포 후보이다. 그 커밋으로 아티팩트를 한 번만 빌드하고, 같은 아티팩트를 dev → staging → prod로 옮기면 dev에서 검증한 것과 prod에 나가는 것이 같다. 환경마다 브랜치를 두고 따로 빌드하면 이 보장이 깨진다. [Kargo](../../../../DevOps/Kubernetes/tools/Argo/Kargo.md)는 이렇게 한 번 빌드한 아티팩트를 환경 사이로 옮기는 과정을 관리하는 도구라서 TBD와 잘 맞는다.
 
 ---
 참고
