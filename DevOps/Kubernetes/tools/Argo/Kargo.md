@@ -98,17 +98,25 @@ Kargo 문서의 패턴 중 자주 쓰일 만한 것들이다.
 
 저장소 구성은 Stage별 브랜치에 렌더링된 매니페스트(`helm template`, `kustomize build` 결과)를 쓰는 방식을 메인테이너가 권장한다. Argo CD Application을 직접 수정하는 방식(Pseudo-GitOps)은 운영 환경에 쓰지 말라고 문서에 명시돼 있다.
 
-## 다른 도구와 비교
+## 비교
 
-- **Argo CD Image Updater**: 이미지 태그 자동 갱신만 한다. 환경 간 순서나 검증 게이트가 없다.
-- **GitOps Promoter (argoproj-labs)**: 공통 base를 바꾸면 환경별 hydrated 매니페스트 브랜치로 PR을 열고, commit status 검사와 브랜치 보호 규칙을 통과하면 머지한다. 모델이 고정돼 단순하다. Kargo는 단계들을 DAG로 조립하는 툴킷이라 더 유연한 대신 설정할 것이 많다.
-- **Argo Rollouts**: 한 환경 안에서 canary·blue-green 배포를 한다. Kargo는 환경 사이를 옮기므로 범위가 겹치지 않고, 둘을 함께 쓰는 경우가 많다.
+Kargo처럼 환경 사이의 프로모션을 맡는 도구는 다음과 같다.
 
-## 구성 예시
+- **GitOps Promoter (argoproj-labs)**: 공통 base를 바꾸면 환경별 hydrated 매니페스트 브랜치로 PR을 열고, commit status 검사와 브랜치 보호 규칙을 통과하면 머지한다. 모델이 고정돼 단순하다. Kargo는 단계들을 DAG로 조립하는 툴킷이라 더 유연한 대신 설정할 것이 많다. Red Hat이 2026-11-17에 OpenShift GitOps의 Technology Preview로 포함했다([GitOps Promoter technology preview](https://developers.redhat.com/articles/2026/11/17/gitops-promoter-technology-preview)).
+- **Telefonistka**: Wayfair Kubernetes 팀이 만든 GitHub 봇이다. 레포가 환경별 디렉터리로 나뉘어 있다는 전제에서, 한 환경에 머지된 변경을 다음 환경 디렉터리로 옮기는 PR을 연다. PR에 실제 클러스터 상태와의 diff를 코멘트로 단다. 웹훅 서버나 GitHub Action으로 실행한다([commercetools/telefonistka](https://github.com/commercetools/telefonistka)).
+- **Codefresh GitOps**: 상용 제품이다. 기존 Argo CD 인스턴스 여러 개를 하나의 컨트롤 플레인에 연결하고, Environment와 Promotion Flow(순차 또는 병렬)를 정의해 테스트·정책 게이트를 통과한 변경만 다음 환경으로 보낸다. Runtime 0.13.4 이상이 필요하다([About promotions](https://codefresh.io/docs/docs/promotions/promotions-overview/)).
+- **Octopus Deploy (Argo CD 연동)**: 상용 제품이다. Argo CD Application에 애너테이션으로 Octopus 프로젝트와 환경을 지정하면, Octopus가 릴리스를 승격하면서 대상 overlay에 이미지 태그를 커밋하고 Argo CD가 동기화한다. Argo CD를 쓰지 않는 배포도 같은 대시보드에서 본다. 2025-10 발표 당시 Octopus Cloud 고객 대상 EAP(Early Access Preview)였다([Argo CD deployments with Octopus](https://octopus.com/docs/argo-cd)).
 
-흔한 구성은 다음과 같다. 서비스 레포의 CI가 이미지를 빌드하고 gitops 레포의 `apps/<ns>/<app>/<env>/values.yaml`에서 `imageTag`를 바꿔 커밋한다. 그러면 Argo CD ApplicationSet(git files generator)이 그 변경을 동기화한다. 이 구성에 Kargo를 붙이면 CI는 이미지를 푸시하는 데서 끝나고, values.yaml 커밋은 Kargo의 `yaml-update` → `git-commit` → `git-push` 단계가 맡는다. 바뀌는 것은 커밋 주체뿐이므로 ApplicationSet은 그대로 둘 수 있다.
+역할이 일부만 겹치는 도구는 다음과 같다.
 
-먼저 확인할 것은 **환경마다 이미지를 따로 빌드하는지**다. 태그가 `abc123-dev`, `abc123-prod`처럼 환경별로 다르면 dev에서 검증한 이미지와 prod에 배포되는 이미지가 서로 다른 아티팩트다. Kargo의 전제는 Freight 하나를 그대로 다음 Stage로 옮기는 것이므로, 이득을 보려면 다음 중 하나가 필요하다.
+- **Argo CD Image Updater, Flux Image Automation**: 새 이미지 태그를 찾아 Git에 커밋하는 일만 한다. 환경 간 순서나 검증 게이트가 없다.
+- **Argo Rollouts, Flagger**: 한 환경 안에서 canary·blue-green 배포를 한다. Kargo는 환경 사이를 옮기므로 범위가 겹치지 않고, 둘을 함께 쓰는 경우가 많다.
+
+오픈소스 중에서는 GitOps Promoter와 Kargo가 주된 선택지다. 환경이 dev → staging → prod처럼 일렬이고 PR과 브랜치 보호 규칙으로 승인하는 것으로 충분하면 GitOps Promoter가 낫다. 설정할 것이 적고 승인 이력이 PR로 남기 때문이다. 이미지와 config를 한 Freight로 묶어 옮기거나, fan-in처럼 여러 Stage를 모두 통과해야 다음으로 가거나, AnalysisTemplate으로 검증해야 하면 Kargo가 맞다. 상용 제품은 여러 Argo CD 인스턴스를 한곳에서 관리하고 승인 워크플로를 바로 써야 할 때 고려한다.
+
+## 구성
+
+Kargo 구성 전 먼저 확인할 것은 **환경마다 이미지를 따로 빌드하는지**다. 태그가 `abc123-dev`, `abc123-prod`처럼 환경별로 다르면 dev에서 검증한 이미지와 prod에 배포되는 이미지가 서로 다른 아티팩트다. Kargo의 전제는 Freight 하나를 그대로 다음 Stage로 옮기는 것이므로, 이득을 보려면 다음 중 하나가 필요하다.
 
 1. 이미지를 한 번만 빌드하고 환경 차이는 런타임 설정으로 옮긴다(build once, deploy many). Kargo가 의도한 방식이다.
 2. 환경별 빌드를 유지한다면 Warehouse를 환경마다 두고 태그 패턴으로 구분한다. 이때 dev 통과가 prod 이미지의 품질을 보장하지 않으므로, Kargo는 순서와 승인을 기록하는 도구에 그친다.
@@ -139,3 +147,8 @@ Kargo 문서의 패턴 중 자주 쓰일 만한 것들이다.
 - <https://akuity.io/blog/kargo-v1.11-auto-promotion-holds-freight-diffs-and-event-driven-promotions>
 - <https://builder.aws.com/content/3DEuaC0VOnDij2o7iiguh5WgG2o/kargo-on-eks-a-deep-dive-into-gitops-continuous-promotion>
 - <https://argo-gitops-promoter.readthedocs.io/en/latest/tool-comparison/>
+- <https://developers.redhat.com/articles/2026/11/17/gitops-promoter-technology-preview>
+- <https://github.com/commercetools/telefonistka>
+- <https://codefresh.io/docs/docs/promotions/promotions-overview/>
+- <https://octopus.com/docs/argo-cd>
+- <https://octopus.com/blog/promote-release-with-argo-cd-and-octopus>
