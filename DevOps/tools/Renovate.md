@@ -1,8 +1,8 @@
-Renovate는 저장소에 적힌 의존성의 버전을 읽어 새 버전이 나오면 그 버전으로 올리는 브랜치와 PR을 자동으로 만드는 봇이다. npm이나 Go 모듈 같은 패키지뿐 아니라 Dockerfile, 쿠버네티스 매니페스트의 이미지 태그, Helm 차트, `kustomization.yaml`도 다룬다. Mend가 관리하고 AGPL로 공개한다. 아래 내용은 v45.25.3의 문서와 소스 기준이다.
+Renovate는 저장소에 적힌 의존성의 버전을 읽어 새 버전이 나오면 그 버전으로 올리는 브랜치와 PR을 자동으로 만들어 주는 봇이다. npm이나 Go 모듈 같은 패키지뿐 아니라 Dockerfile, 쿠버네티스 매니페스트의 이미지 태그, Helm 차트, `kustomization.yaml`도 다룬다. Mend가 관리하고 AGPL로 공개한다. 아래 내용은 v45.25.3의 문서와 소스 기준이다.
 
 ## 배경
 
-[Kargo](../Kubernetes/tools/Argo/Kargo.md) 노트에서 짚었듯이 Argo CD는 Git에 적힌 상태를 클러스터에 맞출 뿐 Git에 커밋하지 않는다. 새 이미지 태그를 매니페스트에 반영하는 커밋은 누군가 따로 만들어야 한다. Renovate는 그 "누군가"를 클러스터와 상관없이 Git 저장소와 레지스트리만 보는 봇으로 둔다. 봇이 주기적으로 저장소를 훑어 새 버전을 찾고, 버전을 올리는 PR을 연다. 사람이 리뷰해 머지하거나 CI가 통과하면 자동으로 머지되고, 머지되는 순간 GitOps 도구가 그 커밋을 클러스터에 반영한다. 버전이 언제 누구의 승인으로 바뀌었는지는 PR 이력에 남는다.
+[Kargo](../Kubernetes/tools/Argo/Kargo.md) 노트에서 짚었듯이 Argo CD는 Git에 적힌 상태를 클러스터에 맞출 뿐 Git에 커밋하지 않는다. 새 이미지 태그를 매니페스트에 반영하는 커밋은 누군가 따로 만들어야 한다. Renovate는 그 "누군가"를 클러스터와 상관없이 Git 저장소와 레지스트리만 보는 봇으로 둔다. 봇이 주기적으로 저장소를 훑어 새 버전을 찾아내고, 버전을 올리는 PR을 열어 준다. 사람이 리뷰해 머지하거나 CI가 통과하면 자동으로 머지되고, 머지되는 순간 GitOps 도구가 그 커밋을 클러스터에 반영해 준다. 버전이 언제 누구의 승인으로 바뀌었는지는 PR 이력에 남는다.
 
 GitOps가 아니어도 문제는 같다. 의존성을 손으로 올리면 미루게 되고, 미룰수록 한 번에 올려야 할 버전 차이가 커져서 깨질 위험도 커진다. Renovate는 작은 업데이트를 자주, 같은 형식의 PR로 올려서 이 비용을 낮춘다.
 
@@ -16,7 +16,7 @@ Renovate는 한 번 실행될 때 저장소마다 다음을 한다([How Renovate
 4. versioning 모듈이 지금 쓰는 버전과 호환되는 다음 버전을 고른다.
 5. 그룹 규칙을 적용하고, 업데이트마다 브랜치를 만들어 커밋하고 PR을 연다. 끝나면 더 필요 없는 브랜치를 정리한다.
 
-Renovate는 실행될 때마다 레지스트리를 조회해 새 버전을 찾는다. Mend가 운영하는 GitHub 앱을 설치하거나, CLI, Docker 이미지, GitHub Action, GitLab Runner로 직접 돌린다. 그래서 새 버전이 나온 뒤 PR이 열리기까지의 지연은 실행 주기에 달려 있다.
+Renovate는 실행될 때마다 레지스트리를 조회해 새 버전을 찾는다. Mend가 운영하는 GitHub 앱을 설치하거나, CLI, Docker 이미지, GitHub Action, GitLab Runner로 직접 돌린다. 그래서 새 버전이 나온 뒤 PR이 열리기까지의 지연은 실행 주기에 달려 있다. 레지스트리가 새 버전을 알려 주는 게 아니라 봇이 때마다 물어보러 가는 구조니까 말이다.
 
 ### GitOps 매니저
 
@@ -55,7 +55,7 @@ Renovate는 실행될 때마다 레지스트리를 조회해 새 버전을 찾�
 
 > 위 설정은 문서의 옵션 설명을 바탕으로 직접 구성한 것이고, `renovate-config-validator`로 검증하지는 않았다.
 
-자동 머지는 기본적으로 PR을 만든 뒤 다음 실행에서 상태 검사가 모두 통과했으면 머지하는 방식(`automergeType: "pr"`)이다([configuration-options.md](https://github.com/renovatebot/renovate/blob/45.25.3/docs/usage/configuration-options.md)). 상태 검사가 하나도 없는 저장소에서는 `ignoreTests: true`를 주지 않는 한 머지하지 않는다. 그래서 gitops 저장소에 `kustomize build`나 스키마 검증 같은 CI를 걸어 두어야 자동 머지가 의미 있는 안전장치가 된다. `config:recommended`는 대기 중인 업데이트를 이슈 하나에 모아 보여 주는 Dependency Dashboard를 켠다. `minimumReleaseAge`를 주면 릴리스 후 정한 시간이 지날 때까지 업데이트를 보류한다. 공급망 공격에 대비해 보안 도구가 악성 릴리스를 찾아낼 시간을 벌려는 옵션이고, datasource가 릴리스 시각을 알려 줄 때만 동작한다.
+자동 머지는 기본적으로 PR을 만든 뒤 다음 실행에서 상태 검사가 모두 통과했으면 머지하는 방식(`automergeType: "pr"`)이다([configuration-options.md](https://github.com/renovatebot/renovate/blob/45.25.3/docs/usage/configuration-options.md)). 그러면 CI가 아예 없는 저장소에서는 어떻게 될까? 상태 검사가 하나도 없으면 `ignoreTests: true`를 주지 않는 한 머지해 주지 않는다. 그래서 gitops 저장소에 `kustomize build`나 스키마 검증 같은 CI를 걸어 두어야 자동 머지가 의미 있는 안전장치가 된다. `config:recommended`는 대기 중인 업데이트를 이슈 하나에 모아 보여 주는 Dependency Dashboard를 켠다. `minimumReleaseAge`를 주면 릴리스 후 정한 시간이 지날 때까지 업데이트를 보류한다. 공급망 공격에 대비해 보안 도구가 악성 릴리스를 찾아낼 시간을 벌어 주려는 옵션이고, datasource가 릴리스 시각을 알려 줄 때만 동작한다.
 
 ## 버전 갱신 주체
 

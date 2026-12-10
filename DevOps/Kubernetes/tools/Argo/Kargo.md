@@ -248,7 +248,25 @@ Kargo 문서의 패턴 중 자주 쓰일 만한 것들이다.
 - **Mixed Promotion Modes**: 어느 Stage까지는 자동 프로모션, prod부터는 수동 프로모션.
 - **Gatekeeper Stage**: 맨 앞에 실패해도 되는 Stage를 두어 호환되지 않는 아티팩트 조합을 걸러 낸다.
 
-저장소 구성은 Stage별 브랜치에 렌더링된 매니페스트(`helm template`, `kustomize build` 결과)를 쓰는 방식을 메인테이너가 권장한다. Argo CD Application을 직접 수정하는 방식(Pseudo-GitOps)은 운영 환경에 쓰지 말라고 문서에 명시돼 있다.
+저장소 구성은 Stage별 브랜치에 렌더링된 매니페스트(`helm template`, `kustomize build` 결과)를 쓰는 방식을 메인테이너가 권장한다. Argo CD Application을 직접 수정하는 방식(Pseudo-GitOps)은 운영 환경에 쓰지 말라고 문서에 명시돼 있다. 환경별 브랜치를 안티패턴으로 본 Codefresh의 글과 이 권장이 어떻게 다른지는 [Trunk-Based Development](../../../../개발/Tools/Git/Flow/Trunk-Based%20Development.md#환경별-브랜치와-stage-브랜치)에 정리했다.
+
+Stage 브랜치를 권하는 실무적인 이유는 여러 Argo CD Application이 한 브랜치를 함께 따라갈 때 생기는 문제이다([Fixing Kargo Stage Flip-Flopping Caused by Shared Argo CD Branches](https://akuity.io/blog/kargo-stage-unhealthy-argo-cd-shared-branch), Kent Rancourt, 2026-09-11). dev와 qa Application이 auto-sync로 `main`의 HEAD를 따라가면서 각자 다른 경로를 읽는다고 하자.
+
+1. dev 프로모션이 dev 설정을 바꾼 커밋 `1234567`을 만들고, `argocd-update`에 `desiredRevision: 1234567`을 준다. 이러면 dev Application이 `1234567`에 sync돼 있어야 Healthy로 보는 health check가 계속 돈다.
+2. 같은 Freight를 qa로 프로모션하면 커밋 `abcdef1`이 생기고 qa의 health check는 `abcdef1`을 기대한다.
+3. `main`의 HEAD가 `abcdef1`이 되자 auto-sync인 dev Application도 `abcdef1`로 sync한다. dev Stage의 health check는 `1234567`을 기대하므로 Unhealthy가 된다.
+4. dev로 다시 프로모션하면 dev는 고쳐지지만 같은 이유로 qa가 깨진다. Argo CD에서는 두 Application 모두 Synced·Healthy로 보인다.
+
+원인은 두 환경이 HEAD라는 포인터 하나를 공유하는데 Kargo는 각 환경에 서로 다른 리비전을 기대한다는 데 있다. 글은 해결책 네 가지를 비교한다.
+
+| 해결책 | 잃는 것 |
+|---|---|
+| auto-sync 끄기 | Argo CD의 self-heal |
+| `desiredRevision`을 쓰지 않기 | Application이 엉뚱한 리비전에 sync됐을 때 알아차리는 검사 |
+| `updateTargetRevision: true` | 프로모션마다 Kargo가 Application의 `targetRevision`을 고쳐 쓴다 |
+| Stage 브랜치 | 프로모션에 렌더링 단계(`helm-template`, `kustomize-build`)를 한 번 추가해야 한다 |
+
+글은 두 번째가 가장 싸고 대부분에게 맞는 해결책이라고 하면서도, 공유 포인터 자체를 없애는 것은 Stage 브랜치뿐이라며 이를 권한다. Stage 브랜치는 각 Application이 자기 브랜치의 HEAD를 따라가므로 auto-sync와 `desiredRevision` 검사를 모두 유지한다.
 
 ## 비교
 
@@ -292,7 +310,7 @@ Kargo 구성 전 먼저 확인할 것은 **환경마다 이미지를 따로 빌�
 
 ## 비판과 한계
 
-- **외부 이벤트 연동** Viktor Farcic은 v1.0이 나온 직후 오픈소스 Kargo를 써 보고 아이디어는 훌륭하지만 실행이 부족하다고 평가했다([Argo CD GitOps Promotions with Kargo (by Akuity): A Brilliant Idea with Flawed Execution?](https://devopstoolkit.live/ci-cd/argo-cd-gitops-promotions-with-kargo-by-akuity-a-brilliant-idea-with-flawed-execution/index.html), 2024-11-25). 가장 큰 불만은 Kargo가 이벤트를 받지도 보내지도 않아서, 다른 워크플로 도구와 엮으려면 사람이 직접 실행해야 한다는 점이었다. 그 밖에 퀵스타트가 동작하지 않았고(세 Stage가 같은 `stages/test` Kustomize 디렉터리를 써서 Service가 충돌했다), 렌더링 결과를 Stage 브랜치에 두는 것 말고 다른 방법이 문서에 없고, UI에서 만든 리소스가 Git을 거치지 않고 클러스터에 바로 생긴다고 지적했다. 이후 `http` 단계(v1.1.0, 2024-12), ProjectConfig의 `webhookReceivers`(v1.6.0, 2025-06), v1.11의 이벤트 기반 프로모션이 추가됐다. 다만 `webhookReceivers`는 Warehouse의 탐색을 앞당길 뿐이고, v1.11은 `git-wait-for-pr`처럼 이미 실행 중인 Promotion을 폴링 대신 이벤트로 깨울 뿐이다. 외부 이벤트로 프로모션을 시작하거나 Kargo가 이벤트를 내보내는 기능은 v1.12 릴리스 노트에도 보이지 않는다.
+- **외부 이벤트 연동** Viktor Farcic은 v1.0이 나온 직후 오픈소스 Kargo를 써 보고 아이디어는 훌륭하지만 실행이 부족하다고 평가했다([Argo CD GitOps Promotions with Kargo (by Akuity): A Brilliant Idea with Flawed Execution?](https://devopstoolkit.live/ci-cd/argo-cd-gitops-promotions-with-kargo-by-akuity-a-brilliant-idea-with-flawed-execution/index.html), 2024-11-25). 가장 큰 불만은 Kargo가 이벤트를 받지도 보내지도 않아서, 다른 워크플로 도구와 엮으려면 사람이 직접 실행해야 한다는 점이었다. 그 밖에 퀵스타트가 동작하지 않았고(세 Stage가 같은 `stages/test` Kustomize 디렉터리를 써서 Service가 충돌했다), 렌더링 결과를 Stage 브랜치에 두는 것 말고 다른 방법이 문서에 없고(지금 FAQ는 `main` 안의 디렉터리에 둬도 된다고 밝힌다), UI에서 만든 리소스가 Git을 거치지 않고 클러스터에 바로 생긴다고 지적했다. 이후 `http` 단계(v1.1.0, 2024-12), ProjectConfig의 `webhookReceivers`(v1.6.0, 2025-06), v1.11의 이벤트 기반 프로모션이 추가됐다. 다만 `webhookReceivers`는 Warehouse의 탐색을 앞당길 뿐이고, v1.11은 `git-wait-for-pr`처럼 이미 실행 중인 Promotion을 폴링 대신 이벤트로 깨울 뿐이다. 외부 이벤트로 프로모션을 시작하거나 Kargo가 이벤트를 내보내는 기능은 v1.12 릴리스 노트에도 보이지 않는다.
 - **서비스가 많을 때의 운영** 고객마다 Project 하나에 앱 40~50개를 두는 사용자가 세 가지 불만을 남겼다([Discussion #3584: Handling of large scale installations](https://github.com/akuity/kargo/discussions/3584), 2025-02-28). Freight 타임라인이 앱 50개의 아티팩트를 모두 보여 줘서 필터 없이는 쓸 수 없고, 여러 앱을 한 번에 프로모션할 수 없고, 한 Project 안에서 병렬 파이프라인을 두면 Stage 이름을 모두 다르게 지어야 한다. 메인테이너 답변은 없다. Freight 타임라인 재설계(#8073)는 v2.0 마일스톤으로 닫혔고, 일괄 프로모션 요청(#7027)은 아직 열려 있다. Stage 이름 제약은 Stage가 Namespace 범위 리소스라서 생기는 것으로 보인다(추론).
 - **루프가 없는 이유** 모노레포의 서비스 여러 개를 한 파이프라인에서 루프로 처리하게 해 달라는 요청에, 메인테이너 Kent Rancourt는 두 가지 이유로 답했다([Discussion #3203](https://github.com/akuity/kargo/discussions/3203)). 기술적으로는 `promotionTemplate`이 Promotion마다 바뀌지 않는 실행 계획으로 복사되고 엔진과 UI가 단계 목록이 유한하고 미리 정해져 있다고 가정하므로, 루프를 넣으려면 실행 전에 모두 펼쳐야 한다. 설계 관점에서는 다음과 같이 답했다.
 
@@ -358,3 +376,4 @@ Kargo 구성 전 먼저 확인할 것은 **환경마다 이미지를 따로 빌�
 - <https://github.com/akuity/kargo/blob/v1.9.6/pkg/health/checker/builtin/argocd.go>
 - <https://github.com/akuity/kargo/discussions/3126>
 - <https://github.com/akuity/kargo/issues/2996>
+- <https://akuity.io/blog/kargo-stage-unhealthy-argo-cd-shared-branch>

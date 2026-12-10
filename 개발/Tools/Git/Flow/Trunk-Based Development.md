@@ -25,7 +25,7 @@ Martin Fowler는 TBD(그가 부르는 이름으로는 Continuous Integration)의
 
 대가는 trunk를 항상 배포 가능한 상태로 지켜야 한다는 점이다. 누구나 하루에도 여러 번 trunk에 합치므로 한 명이 빌드를 깨면 모두가 멈춘다. 그래서 DORA는 TBD를 CI의 전제 조건으로 보고, CI를 "TBD + trunk 커밋마다 도는 빠른 자동 테스트"로 정의한다. 테스트가 느리거나 부실한 팀은 TBD를 하기 어렵다. PR마다 CI를 통과해도 동시에 머지된 PR끼리 부딪혀 trunk가 깨질 수 있는데, 머지 직전에 앞선 PR들과 합친 상태로 CI를 다시 돌려 이를 막는 방법은 [GitHub Merge Queue](../GitHub%20Merge%20Queue.md)에 정리했다.
 
-## 규모가 커질 때 생기는 문제
+## 규모 문제
 
 trunk를 항상 green으로 지키는 비용은 머지하는 사람과 변경 수에 따라 커진다. 각자 CI를 통과한 PR끼리 부딪혀 trunk가 깨지는 일이 잦아지고, 이를 막으려고 머지 직전에 CI를 다시 돌리면 이번에는 머지가 줄을 서서 기다린다.
 
@@ -57,6 +57,14 @@ Shopify의 규칙과 비교하면 Anthropic은 "머지하기 전에 trunk를 gre
 플래그는 짧게 쓰고 지워야 한다. 지우지 않은 플래그가 쌓이면 테스트해야 할 조합이 늘어나고, 같은 페이지는 feature 브랜치도 처음에는 짧게 쓰려다 길어졌다는 점을 들어 플래그도 같은 길을 갈 수 있다고 경고한다. Thoughtworks 팀의 경험도 같다. 기능을 내보낸 뒤 "토글 X 제거" 카드를 만들어 두었지만 이 카드는 거의 우선순위에 오르지 않았고, 토글은 필요한 기간보다 훨씬 오래 코드에 남았다. 그래서 WIP 제한에 더하거나 그것을 대신해 "동시에 존재하는 토글 수" 제한을 두자고 제안한다. 제한에 걸리면 새 토글을 만들기 전에 옛 토글부터 지워야 한다([Managing feature toggles in teams](https://www.thoughtworks.com/insights/blog/continuous-delivery/managing-feature-toggles-teams), 2020-08-26).
 
 플래그가 머지를 얼마나 줄이는지는 오픈소스 프로젝트로 측정한 연구가 있다. 플래그를 도입한 프로젝트 158개를 도입 전후로 비교했더니 100커밋당 머지 횟수는 거의 그대로(평균 10.72 → 10.16)였지만, 100커밋당 머지 노력은 평균 87.6줄에서 18줄로 약 80% 줄었다([How the adoption of feature toggles correlates with branch merges and defects in open-source projects?](https://arxiv.org/abs/2007.05760), Software: Practice and Experience). 머지 노력은 머지 커밋에서 양쪽 부모 어디에도 없던 줄, 즉 충돌을 풀려고 사람이 손으로 고친 줄 수이다. 효과 크기가 작고(Cliff's delta 0.205) 상관관계만 본 연구라서, 저자도 플래그가 머지 노력에 영향을 "주었을 수 있다"고만 쓴다.
+
+플래그를 지우는 일이 미뤄지는 것은 사람이 기억해서 카드를 처리해야 하기 때문이다. 플래그 도구와 대형 조직은 이 일을 세 단계로 나눠 자동화한다.
+
+1. **만료 시점 기록** 플래그를 만들 때 수명을 정해 두고, 지나면 도구가 표시한다. Unleash는 플래그 종류마다 기대 수명을 두고(release·experiment 40일, operational 7일, kill switch·permission은 영구), 수명이 지나면 자동으로 potentially stale로 표시한다([Feature flags](https://docs.getunleash.io/concepts/feature-flags)). 플래그를 stale로 바꾸면 `feature-stale-on` 이벤트가 나가고, 이 이벤트로 Slack 알림을 보내거나 코드에 stale 플래그가 남아 있으면 빌드를 실패시키거나 제거 PR을 여는 자동화를 붙일 수 있다고 문서는 설명한다. LaunchDarkly는 임시 플래그 중 만든 지 30일이 넘었고 7일 이상 inactive나 launched 상태인 것을 stale로 본다([Flag health](https://launchdarkly.com/docs/home/releases/flag-health)).
+2. **코드 참조 추적** LaunchDarkly의 오픈소스 `ld-find-code-refs`는 CI에서 코드를 훑어 플래그 키가 어느 파일 몇 번째 줄에 있는지 서버로 보낸다. 참조가 모두 사라지면 그 커밋을 extinction event로 기록하므로, 플래그 설정을 지워도 되는지 코드 기준으로 확인할 수 있다([Code references](https://launchdarkly.com/docs/home/flags/code-references)).
+3. **제거 PR 자동 생성** Uber의 Piranha는 플래그 이름, 남길 동작(켜짐/꺼짐), 플래그 작성자를 입력받아 AST에서 플래그 분기와 죽은 코드를 지운 diff를 만들고 작성자에게 리뷰를 맡긴다([Piranha: Reducing Feature Flag Debt at Uber](https://doi.org/10.1145/3377813.3381350), ICSE-SEIP 2020). 플래그 관리 시스템에서 일정 기간(예: 8주) 바뀌지 않은 플래그를 stale로 보고 주기적으로 돌린다([Introducing Piranha](https://www.uber.com/ci/en/blog/piranha), 2020-03-17). 2017-12부터 2019-05까지 플래그 1,381개(전체의 17%)를 지웠고, 만든 diff의 85% 이상이 컴파일과 테스트를 통과했으며 65%는 손대지 않고 그대로 머지됐다.
+
+Piranha의 자동화 비율은 언어에 따라 크게 달랐다. 지운 줄 중 도구가 지운 비율이 Objective-C는 85.9%였지만 Java는 13.8%, Swift는 17.6%였고 나머지는 사람이 손으로 지웠다(같은 논문 Figure 4). 논문은 이 수작업을 줄이려고 코딩 가이드라인도 함께 만들었다고 쓴다. 플래그 확인이 한 곳에 모여 있을수록 기계적으로 지울 수 있는 부분이 커진다는 점에서, 앞서 본 "추상화를 하나 두고 한 번만 고르라"는 권고와 같은 방향이다(추론). 이후 나온 PolyglotPiranha는 tree-sitter 문법으로 언어를 넓혀 Uber에서 Go, Python, Scala, TypeScript까지 다룬다. Java·Kotlin 코드베이스에서 6개월 동안 stale 플래그 제거 PR 2,515개를 만들어 1,413개가 CI를 통과했고 817개가 머지됐다([A Lightweight Polyglot Code Transformation Language](https://doi.org/10.1145/3656429), PLDI 2024).
 
 ### Branch by Abstraction
 
@@ -115,8 +123,8 @@ trunkbaseddevelopment.com은 GitHub Flow가 PR 기반 TBD와 거의 같고, 차�
 
 ## 비판과 반론
 
-- **복잡도는 사라지지 않고 옮겨 간다** Ben Morris는 TBD가 머지 충돌을 줄일 수는 있어도 동시에 여러 기능을 개발하는 복잡도까지 줄이지는 않으며, 그 복잡도의 일부를 코드 설계와 애플리케이션 설정으로 넘길 뿐이라고 본다([Why trunk-based development isn't for everybody](https://www.ben-morris.com/why-trunk-based-development-isnt-for-everybody), 2019-09-09). 그래서 플래그는 이름을 알아보기 쉽게 짓고, 문서화하고, 재사용하지 말고, 짧게 써야 한다는 조건을 붙인다. 재사용하지 말라는 근거로 Knight Capital 사고를 링크로만 든다.
-- **TBD를 막는 장벽** Dave Farley는 장벽을 세 가지로 꼽고 각각에 반론을 단다([Perceived Barriers to Trunk Based Development](https://www.davefarley.net/?p=269), 2018-11-26).
+- **복잡도는 사라지지 않고 옮겨 간다** Ben Morris는 TBD가 머지 충돌을 줄일 수는 있어도 동시에 여러 기능을 개발하는 복잡도까지 줄이지는 않으며, 그 복잡도의 일부를 코드 설계와 애플리케이션 설정으로 넘길 뿐이라고 본다([Why trunk-based development isn't for everybody](https://www.ben-morris.com/why-trunk-based-development-isnt-for-everybody), 2019-09-09). 그래서 플래그는 이름을 알아보기 쉽게 짓고, 문서화하고, 재사용하지 말고, 짧게 써야 한다고 말한다. 재사용하지 말라는 근거로 Knight Capital 사고를 링크로만 든다.
+- **TBD를 막는 장벽** Dave Farley는 장벽을 세 가지로 꼽고 각각에 반론하였다([Perceived Barriers to Trunk Based Development](https://www.davefarley.net/?p=269), 2018-11-26).
   1. 코드 리뷰: 리뷰는 작업이 끝났다고 생각한 뒤에야 하므로 피드백이 늦다. 페어 프로그래밍은 코드를 쓰는 동안 리뷰가 이루어지고, 자기가 본 규제 체계에서는 모두 리뷰 요건을 채웠다고 주장한다.
   2. 일이 끝나야 trunk에 커밋한다는 문화: 브랜치에서 돌리는 CI는 CI가 아니다. 커밋마다 릴리스 가능한 상태이면 되고, 배포와 릴리스는 분리한다.
   3. 자동 테스트에 대한 불신: "끝나기 전에 커밋하면 뭔가 깨질 수 있다"는 말은 테스트를 믿지 못한다는 뜻이다. 테스트를 먼저 써서 해결한다.
@@ -135,6 +143,22 @@ main line은 문서에 따라 정반대의 뜻으로 쓰인다.
 
 TBD에서는 trunk 커밋 하나가 곧 배포 후보이다. 그 커밋으로 아티팩트를 한 번만 빌드하고, 같은 아티팩트를 dev → staging → prod로 옮기면 dev에서 검증한 것과 prod에 나가는 것이 같다. 환경마다 브랜치를 두고 따로 빌드하면 이 보장이 깨진다. Thierry de Pauw도 TBD에서 mainline에 커밋하는 것이 곧 운영에 배포·릴리스하는 것은 아니며, 커밋은 여전히 배포 파이프라인을 통과해 여러 환경을 거쳐 프로모션된 뒤에야 운영에 닿는다고 강조한다([So, Yes, Trunk-based Development! Now What?](https://thinkinglabs.io/articles/2025/08/10/so-yes-trunk-based-development-now-what.html), 2025-08-10). [Kargo](../../../../DevOps/Kubernetes/tools/Argo/Kargo.md)는 이렇게 한 번 빌드한 아티팩트를 환경 사이로 옮기는 과정을 관리하는 도구라서 TBD와 잘 맞는다.
 
+### 환경별 브랜치와 Stage 브랜치
+
+그런데 Kargo는 렌더링한 매니페스트를 Stage마다 다른 브랜치에 두라고 권한다. 바로 위 문단과 모순처럼 보이지만, 두 방식은 브랜치에 무엇을 넣고 어떻게 옮기는지가 다르다.
+
+Codefresh의 Kostis Kapelonis가 안티패턴이라고 한 방식은 설정 레포에 `qa`, `staging`, `production` 브랜치를 두고 브랜치끼리 merge해서 프로모션하는 것이다([Stop Using Branches for Deploying to Different GitOps Environments](https://codefresh.io/blog/stop-using-branches-deploying-different-gitops-environments), 2021-12-17). 그가 든 문제는 다음과 같다.
+
+- staging에만 해당하는 변경과 production으로 옮길 변경이 한 커밋에 섞이면, cherry-pick으로도 필요한 변경만 골라 옮길 수 없다.
+- merge는 qa → staging → production 한 방향으로만 흐른다. production에서 바로 고친 핫픽스는 아래 환경으로 내려오지 않아서 production에만 있는 변경이 남고, 이후 프로모션은 그 변경을 모른 채 진행된다.
+- Helm과 Kustomize는 환경을 파일과 디렉터리로 나누는데, 브랜치로 환경을 나누면 이 도구들의 모델과 어긋난다.
+
+그래서 그는 브랜치 하나에 환경별 디렉터리를 두라고 권한다.
+
+Kargo의 Stage 브랜치에는 사람이 커밋하지 않고, 브랜치끼리 merge하지도 않는다. 사람은 `main`의 Helm 차트, Kustomize overlay, values 파일만 고친다. 프로모션이 Freight와 `main`을 입력으로 `helm-template`나 `kustomize-build`를 실행하고, `git-clear`로 Stage 브랜치의 작업 트리를 비운 뒤 렌더링 결과만 커밋한다. 그래서 Stage 브랜치의 내용은 항상 `main`의 한 커밋과 Freight 하나로 다시 만들 수 있고, 브랜치의 커밋 이력은 그 환경에 무엇이 배포됐는지의 기록이 된다. Akuity의 글은 이 브랜치를 컨테이너 이미지처럼 아무도 직접 고치지 않는 릴리스 묶음으로 보라고 하고, GitOps 레포 자체는 짧은 feature 브랜치나 TBD로 운영하면 된다고 쓴다([The Rendered Manifests Pattern](https://akuity.io/blog/the-rendered-manifests-pattern), 2025-05 작성, 2026-07 갱신). Kargo FAQ는 프로모션 결과를 둘 곳만 있으면 되므로 S3 버킷이어도 상관없고, Argo CD 같은 GitOps 에이전트가 읽기 쉬워서 Git을 쓸 뿐이라고 설명한다([Frequently Asked Questions](https://docs.kargo.io/faqs)). Stage 브랜치는 권장일 뿐 필수가 아니어서 `main` 안의 디렉터리에 둬도 된다. FAQ는 Codefresh 글이 원래 GitOps에 GitFlow가 맞지 않는다는 주장이었는데 Stage 브랜치까지 비판하는 글로 잘못 읽혔다고 본다.
+
+TBD의 보장을 깨는 것은 환경마다 내용을 손으로 고치고 그 내용을 브랜치 사이로 merge해 옮기는 방식이다. Stage 브랜치는 환경 수만큼 있어도 내용이 `main`과 Freight에서 기계적으로 만들어지므로, dev에서 검증한 Freight가 그대로 prod 렌더링의 입력이 된다. Kargo가 Stage 브랜치를 권하는 실무적인 이유는 [Kargo](../../../../DevOps/Kubernetes/tools/Argo/Kargo.md#대표-패턴)에 정리했다.
+
 ---
 참고
 
@@ -150,6 +174,12 @@ TBD에서는 trunk 커밋 하나가 곧 배포 후보이다. 그 커밋으로 �
 - <https://web.archive.org/web/20180102202556/https://guides.github.com/introduction/flow/>
 - <https://www.thoughtworks.com/insights/blog/continuous-delivery/managing-feature-toggles-teams>
 - <https://arxiv.org/abs/2007.05760>
+- <https://docs.getunleash.io/concepts/feature-flags>
+- <https://launchdarkly.com/docs/home/releases/flag-health>
+- <https://launchdarkly.com/docs/home/flags/code-references>
+- <https://doi.org/10.1145/3377813.3381350>
+- <https://www.uber.com/ci/en/blog/piranha>
+- <https://doi.org/10.1145/3656429>
 - <https://shopify.engineering/successfully-merging-work-1000-developers>
 - <https://ai.engineer/talks/7b9tov5Uc5s-rebuilding-ci-ai-scale-commit-volume>
 - <https://trunk.io/customers/faire>
@@ -166,3 +196,6 @@ TBD에서는 trunk 커밋 하나가 곧 배포 후보이다. 그 커밋으로 �
 - <https://www.davefarley.net/?p=269>
 - <https://repository.tudelft.nl/file/File_638b4907-2572-4687-8b29-e8422ada4569>
 - <https://thinkinglabs.io/articles/2025/08/10/so-yes-trunk-based-development-now-what.html>
+- <https://codefresh.io/blog/stop-using-branches-deploying-different-gitops-environments>
+- <https://akuity.io/blog/the-rendered-manifests-pattern>
+- <https://docs.kargo.io/faqs>
