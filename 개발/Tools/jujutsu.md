@@ -122,7 +122,7 @@ Restored to operation: 7d73fef963b7 (2026-12-07 15:55:39) snapshot working copy
 
 - **`jj undo` / `jj redo`** 마지막 작업을 되돌리고, 되돌린 것을 다시 적용한다.
 - **`jj op restore <operation-id>`** 특정 시점의 저장소 상태 전체로 돌아간다.
-- **reflog와 비교** Git에서 [[git reflog]]를 뒤져 복구하던 상황을 jj에서는 위 명령들로 처리한다. reflog가 브랜치 포인터의 이동만 기록하는 데 비해, operation log는 모든 bookmark와 작업 사본 상태까지 한꺼번에 되돌린다.
+- **reflog와 비교** Git에서 [git reflog](./Git/git%20reflog.md)를 뒤져 복구하던 상황을 jj에서는 위 명령들로 처리한다. reflog가 브랜치 포인터의 이동만 기록하는 데 비해, operation log는 모든 bookmark와 작업 사본 상태까지 한꺼번에 되돌린다.
 
 ### 브랜치 대신 bookmark
 

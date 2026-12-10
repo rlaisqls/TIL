@@ -278,6 +278,34 @@ Kargo 구성 전 먼저 확인할 것은 **환경마다 이미지를 따로 빌�
 - 서비스 수가 많으면 Project/Stage/Warehouse 리소스도 서비스 수에 비례해 늘어난다. PromotionTask로 공통 단계를 묶고, 리소스 생성은 기존 `config.json` 같은 메타데이터에서 생성하는 방식을 고려한다.
 - 배포 알림(Slack)을 지금 CI나 Argo CD Notifications가 보내고 있다면, 오픈소스 Kargo에는 메시지 전송 단계가 없다(Enterprise 전용). `http` 단계로 웹훅을 직접 호출해야 한다(Custom Steps도 Enterprise 전용이다).
 
+## 도입 사례
+
+아래 사례 중 JumpCloud를 뺀 넷은 Akuity가 자사 사이트에 올린 고객 사례라서, 수치를 Kargo에 유리하게 골랐을 수 있다.
+
+- **Meta** Cloud Foundation 팀(엔지니어 15명 이상, 쿠버네티스 클러스터 약 100개)은 인프라와 앱 배포를 모두 Terraform으로 했다. 그래서 Helm values 한 줄을 바꿔도 인프라 변경과 같은 Terraform 워크플로를 거쳤고, 다른 릴리스 하나가 멈추면 관계없는 릴리스 수십 개가 함께 밀렸다. Terraform apply가 성공해도 앱이 정상인지는 확인하지 않았다. 앱마다 Kargo 프로모션과 health check를 따로 두자 일상적인 앱 배포가 4시간 이상에서 몇 분으로 줄었다고 KubeCon NA 2026에서 발표했다([How Meta Ships App Updates in Minutes with Kargo and Argo CD](https://akuity.io/blog/how-meta-ships-app-updates-in-minutes-with-kargo-and-argo-cd), 2026-11-25). 초기 테스트에서는 Kargo가 Argo CD의 릴리스 설정을 직접 바꿨는데, 그러자 무엇이 실행돼야 하는지가 Git에 온전히 남지 않아 복구가 Argo CD의 live 설정과 Kargo 이력에 의존하게 됐다. 그래서 Kargo가 앱과 클러스터마다 릴리스 전체를 Git에 쓰고 Argo CD가 그것을 따라가도록 바꿨다. [대표 패턴](#대표-패턴)에서 문서가 운영 환경에 쓰지 말라고 한 Pseudo-GitOps가 실제로 문제가 된 사례이다.
+- **Deutsche Telekom** 개발팀 약 40개, 마이크로서비스 500개 규모의 사내 플랫폼이다([Case Study: Deutsche Telekom](https://akuity.io/case-studies/deutsche-telekom)). Kargo가 이미지 버전과 Git 커밋을 묶어 Helm 템플릿을 렌더링한 뒤 GitLab MR(Merge Request)을 연다. 리뷰어는 차트 의존성 안에서 바뀐 부분까지 실제로 클러스터에 들어갈 매니페스트로 보고, 승인은 GitLab의 리뷰 규칙이 맡는다. 대신 MR이 많아져서 리뷰를 빨리 하고 리뷰어를 제대로 지정해야 릴리스가 멈추지 않는다고 팀이 직접 밝혔다. 기능 테스트용 임시 환경은 Kargo를 거치지 않고, MR에 레이블이 붙으면 Argo CD ApplicationSet이 만들고 MR이 닫히거나 만료되면 지운다.
+- **PolyAI** Spinnaker에서 옮겨 왔다([Case Study: Poly AI](https://akuity.io/case-studies/poly-ai)). 한 프런트엔드 서비스는 Verification이 AnalysisTemplate으로 GitHub Actions의 Playwright 테스트를 실행하고, 실패하면 다음 Stage로 가지 못한 채 Slack으로 담당자에게 알린다. DB 마이그레이션은 같은 Project 안의 별도 파이프라인으로 프로모션해서 스키마 변경과 앱 릴리스가 따로 움직인다. 이 파이프라인은 마이그레이션을 대상 환경에 지금 배포된 앱 코드와 함께 테스트하므로, 실행 중인 앱이 아직 쓰는 컬럼을 지우는 변경을 잡아낸다. 외부 의존성에 붙는 테스트가 일시적인 오류로 실패하면 사람이 들여다봐야 한다는 한계도 적었다.
+- **JumpCloud** Warehouse가 GitHub 릴리스 태그를 구독한다([Kargo at JumpCloud](https://medium.com/jumpcloud-engineering/kargo-at-jumpcloud-a366a14e6ac1), 2025-07-09). prod 앞에 pause gate Stage를 두고, PR의 GitHub 레이블로 자동 배포할지 사람이 시작할지를 고른다. Kargo가 처리한 릴리스의 46%가 자동 배포로 표시됐다. 레포에 `kargo-enabled` topic이 있을 때만 Stage가 진행하게 해서, 개발자가 topic을 떼면 파이프라인을 바로 멈출 수 있다. Kargo 자신도 공개 Helm 차트 릴리스를 구독해 dev와 prod로 프로모션한다.
+- **Cisco ThousandEyes** Kargo Enterprise로 앱 2,500개 이상을 환경 25개에 프로모션한다([Cisco ThousandEyes Automates Promotions for 2,500 Apps](https://akuity.io/case-studies/cisco-thousandeyes)). 전에는 변경 하나를 모든 환경에 반영하려면 PR 수십 개를 열고 관리해야 했다.
+
+다섯 곳 중 네 곳은 Kargo 리소스를 사람이 직접 쓰지 않고 생성한다. Meta는 개발자가 짧은 `pipeline.yaml`을 쓰면 사내 도구가 Kargo와 Argo CD 매니페스트를 만들고, Deutsche Telekom은 서비스를 추가하면 템플릿이 환경과 Stage를 만든다. JumpCloud는 서비스마다 `values.yaml`만 추가하면 Helm 차트와 Argo CD application generator가 Project와 리소스를 만들고, Cisco ThousandEyes는 Backstage 템플릿과 GitHub 자동화로 새 서비스를 등록한다. [구성](#구성)에서 말한 것처럼 서비스 수에 비례해 늘어나는 리소스를 손으로 관리하지 않는 것이다.
+
+## 비판과 한계
+
+- **외부 이벤트 연동** Viktor Farcic은 v1.0이 나온 직후 오픈소스 Kargo를 써 보고 아이디어는 훌륭하지만 실행이 부족하다고 평가했다([Argo CD GitOps Promotions with Kargo (by Akuity): A Brilliant Idea with Flawed Execution?](https://devopstoolkit.live/ci-cd/argo-cd-gitops-promotions-with-kargo-by-akuity-a-brilliant-idea-with-flawed-execution/index.html), 2024-11-25). 가장 큰 불만은 Kargo가 이벤트를 받지도 보내지도 않아서, 다른 워크플로 도구와 엮으려면 사람이 직접 실행해야 한다는 점이었다. 그 밖에 퀵스타트가 동작하지 않았고(세 Stage가 같은 `stages/test` Kustomize 디렉터리를 써서 Service가 충돌했다), 렌더링 결과를 Stage 브랜치에 두는 것 말고 다른 방법이 문서에 없고, UI에서 만든 리소스가 Git을 거치지 않고 클러스터에 바로 생긴다고 지적했다. 이후 `http` 단계(v1.1.0, 2024-12), ProjectConfig의 `webhookReceivers`(v1.6.0, 2025-06), v1.11의 이벤트 기반 프로모션이 추가됐다. 다만 `webhookReceivers`는 Warehouse의 탐색을 앞당길 뿐이고, v1.11은 `git-wait-for-pr`처럼 이미 실행 중인 Promotion을 폴링 대신 이벤트로 깨울 뿐이다. 외부 이벤트로 프로모션을 시작하거나 Kargo가 이벤트를 내보내는 기능은 v1.12 릴리스 노트에도 보이지 않는다.
+- **서비스가 많을 때의 운영** 고객마다 Project 하나에 앱 40~50개를 두는 사용자가 세 가지 불만을 남겼다([Discussion #3584: Handling of large scale installations](https://github.com/akuity/kargo/discussions/3584), 2025-02-28). Freight 타임라인이 앱 50개의 아티팩트를 모두 보여 줘서 필터 없이는 쓸 수 없고, 여러 앱을 한 번에 프로모션할 수 없고, 한 Project 안에서 병렬 파이프라인을 두면 Stage 이름을 모두 다르게 지어야 한다. 메인테이너 답변은 없다. Freight 타임라인 재설계(#8073)는 v2.0 마일스톤으로 닫혔고, 일괄 프로모션 요청(#7027)은 아직 열려 있다. Stage 이름 제약은 Stage가 Namespace 범위 리소스라서 생기는 것으로 보인다(추론).
+- **루프가 없는 이유** 모노레포의 서비스 여러 개를 한 파이프라인에서 루프로 처리하게 해 달라는 요청에, 메인테이너 Kent Rancourt는 두 가지 이유로 답했다([Discussion #3203](https://github.com/akuity/kargo/discussions/3203)). 기술적으로는 `promotionTemplate`이 Promotion마다 바뀌지 않는 실행 계획으로 복사되고 엔진과 UI가 단계 목록이 유한하고 미리 정해져 있다고 가정하므로, 루프를 넣으려면 실행 전에 모두 펼쳐야 한다. 설계 관점에서는 다음과 같이 답했다.
+
+  > I think the desire for a loop is a symptom of a poorly conceived process. If I have some *large* number of microservices, is it *really* my desire to move image versions or config changes for *all of them* through a single pipeline as a unit? *Most likely not,* because if it were I'd be missing out on some of the biggest benefits of a microservice architecture.
+  > — Kent Rancourt, 2024-12-31
+
+  대안은 서비스마다 파이프라인을 두고 공통 단계를 [PromotionTask](#promotiontask와-clusterpromotiontask)로 재사용하는 것이다. 요청자는 "그렇다면 Kargo는 이 규모를 감당할 준비가 안 됐다"고 반박했고, 논의는 결론 없이 열려 있다.
+- **검증 지연** v1.8에서 Argo CD는 Healthy·Synced인데 Kargo가 10~15분을 기다려 사람이 프로모션을 강제로 넘긴다는 사용자 보고가 있었다([Issue #5431: Potential Orchestration Issues in 1.8](https://github.com/akuity/kargo/issues/5431), 2025-11-27). Rancourt의 설명은 이렇다. Kargo는 App의 마지막 operation이 끝난 지 10초가 안 됐으면 App이 보고한 health를 믿지 않고 Unknown으로 본다([argocd.go, v1.9.6](https://github.com/akuity/kargo/blob/v1.9.6/pkg/health/checker/builtin/argocd.go#L240-L253)). auto-sync 같은 다른 주체가 같은 App을 계속 sync하면 이 10초가 계속 새로 시작되므로 Unknown이 이어진다. Rancourt는 재시도 간격이 너무 빨리 늘어나는 것도 원인으로 들었다. 기여자 FrancoisPoinsot가 찾은 바로는, 컨트롤러가 쓰는 controller-runtime의 기본 backoff가 5ms에서 두 배씩 최대 1000초까지 늘어나서, 빠르게 16번 실패하면 다음 재시도가 약 2.7분 뒤로 밀린다. v1.10.0([#5995](https://github.com/akuity/kargo/pull/5995))에서 10초 규칙을 없앴다. 지금은 Argo CD가 마지막 operation이 끝난 뒤에 다시 reconcile했으면(`status.reconciledAt`이 `operationState.finishedAt`보다 늦으면) health를 믿고, 아니면 hard refresh를 요청한다([argocd.go, v1.12.6](https://github.com/akuity/kargo/blob/v1.12.6/pkg/health/checker/builtin/argocd.go#L218-L246)).
+- **재해 복구** Rancourt는 Kargo가 지워졌을 때 무엇을 잃는지 이렇게 답했다([Discussion #3126: Disaster / Recovery when Kargo gets deleted](https://github.com/akuity/kargo/discussions/3126), 2025-01-08). Argo CD App을 Git에 쓰지 않고 직접 바꾸는 식의 지름길 없이 GitOps를 했다면, Kargo 리소스를 모두 잃어도 환경은 멀쩡하다. 잃는 것은 지난 Freight와 Stage `status`에 남은 이력이고, 이것은 되살릴 수 없다. Freight는 원래 GC로 지워지는 일회용 리소스이고, 사용자가 정의한 프로모션 과정을 거꾸로 따라가 지금 상태를 추론할 방법도 없기 때문이다. 그래서 Kargo가 도는 클러스터를 Velero나 Kasten으로 백업하라고 권한다. [Promotion](#promotion)의 GC 때문에 오래된 이력은 백업과 별개로 사라진다.
+- **커스텀 단계** 외부 HTTP·gRPC 서비스를 단계로 호출하게 해 달라는 제안에 Rancourt는 이렇게 답했다([Issue #2996](https://github.com/akuity/kargo/issues/2996), 2024-12-04). 프로모션 단계들은 레포 clone, 파일 수정 같은 일을 파일시스템의 같은 작업 공간에서 하므로, Argo CD의 CMP(Config Management Plugin)처럼 외부 API를 부르는 방식은 그 작업 공간에 접근하지 못해 쓸모가 없다. 이후 Jesse Suen은 컨테이너 기반 확장이 가장 유력하지만 멀티테넌트 환경에서 안전하게 구현하기가 가장 어렵고, Kargo는 범용 자동화 플랫폼이나 CI가 되려는 것이 아니라고 덧붙였다. v1.10에 나온 Enterprise 전용 [Custom Steps](#내장-단계)가 이 방식이다. 사용자 이미지를 프로모션 Pod 안에서 실행하고 다른 단계와 같은 작업 디렉터리를 쓴다.
+
+비판 대부분은 서비스가 많을 때 드러난다. Kargo는 서비스마다 파이프라인을 두는 모델이어서 Project·Stage·Warehouse가 서비스 수만큼 늘어나는데, UI와 일괄 작업이 그 규모를 따라가지 못한 것이다. [도입 사례](#도입-사례)의 회사들이 Kargo 리소스를 생성기로 만드는 것도 같은 이유이다.
+
 ## 최근 동향 (2026-12 기준)
 
 - v1.9 (2026-01): REST API, Verification 실시간 로그 스트리밍. `semverConstraint` 제거 → `constraint`.
@@ -317,3 +345,16 @@ Kargo 구성 전 먼저 확인할 것은 **환경마다 이미지를 따로 빌�
 - <https://codefresh.io/docs/docs/promotions/promotions-overview/>
 - <https://octopus.com/docs/argo-cd>
 - <https://octopus.com/blog/promote-release-with-argo-cd-and-octopus>
+- <https://akuity.io/blog/how-meta-ships-app-updates-in-minutes-with-kargo-and-argo-cd>
+- <https://akuity.io/case-studies/deutsche-telekom>
+- <https://akuity.io/case-studies/poly-ai>
+- <https://medium.com/jumpcloud-engineering/kargo-at-jumpcloud-a366a14e6ac1>
+- <https://akuity.io/case-studies/cisco-thousandeyes>
+- <https://devopstoolkit.live/ci-cd/argo-cd-gitops-promotions-with-kargo-by-akuity-a-brilliant-idea-with-flawed-execution/index.html>
+- <https://github.com/akuity/kargo/discussions/3584>
+- <https://github.com/akuity/kargo/discussions/3203>
+- <https://github.com/akuity/kargo/issues/5431>
+- <https://github.com/akuity/kargo/pull/5995>
+- <https://github.com/akuity/kargo/blob/v1.9.6/pkg/health/checker/builtin/argocd.go>
+- <https://github.com/akuity/kargo/discussions/3126>
+- <https://github.com/akuity/kargo/issues/2996>

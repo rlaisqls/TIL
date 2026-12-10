@@ -93,7 +93,7 @@ pageserver는 key(relation+block) × LSN 2차원 공간을 불변(immutable) 파
 - **커뮤니티 포크** 회귀 테스트가 Neon 내부 S3 데이터에 의존해서 외부에서는 테스트를 돌리기 어려웠는데, 포크들이 이 의존성부터 걷어냈다.
   - **jclab-oss/neon** <https://github.com/jclab-oss/neon> 내부 인프라 의존을 걷어내고 PG 17.8, 18.2를 반영했다.
   - **matisiekpl/neond** <https://github.com/matisiekpl/neond> PG18 포팅과 gc-compaction 패치. 작성자 본인이 AI 도구로 작성했다고 밝혔다.
-  - **[[Peat]]** jclab 포크를 이어받아 PG 18.7, 19.0을 지원하고 Kubernetes operator를 추가했다.
+  - **Peat** jclab 포크를 이어받아 PG 18.7, 19.0을 지원하고 Kubernetes operator를 추가했다.
 - **정리** 이 저장소의 코드로 설계를 공부하기에는 여전히 좋다. 다만 관리형 Neon·Lakebase의 현재 동작과는 1년 넘게 벌어져 있다고 보는 게 맞다.
 
 ---
@@ -108,4 +108,4 @@ pageserver는 key(relation+block) × LSN 2차원 공간을 불변(immutable) 파
 - <https://github.com/neondatabase/neon/issues/12953>
 - <https://github.com/jclab-oss/neon>
 - <https://github.com/matisiekpl/neond>
-- 관련: [[pgbouncer]], [[Postgresql Transaction Wraparound]]
+- 관련: [pgbouncer](./pgbouncer.md), [Postgresql Transaction Wraparound](./Postgresql%20Transaction%20Wraparound.md)

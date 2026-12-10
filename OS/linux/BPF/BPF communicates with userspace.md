@@ -1,4 +1,4 @@
-프로그램이 attach 되어 실행되고 나면 어떻게 정보를 수집할 수 있을까요? 세 가지 방법이 있습니다. BPF 맵, perf 이벤트, bpf_trace_printk를 사용하는 것입니다.
+프로그램이 attach되어 실행된 뒤 정보를 수집하는 방법은 BPF 맵, perf 이벤트, `bpf_trace_printk` 세 가지다.
 
 ## 1. BPF maps
 

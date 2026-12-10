@@ -117,7 +117,7 @@ Background:
 
 ## 2026-10-26: clippy soundness lints and the first core cleanup
 
-Done on the branch `core-cleanup`, ahead of the answer to issue #2. From here on `core/` is edited by hand, so `install.py` refuses to overwrite it (`installed.sha256`). What soundness means and what the two lints catch: [[Soundness]].
+Done on the branch `core-cleanup`, ahead of the answer to issue #2. From here on `core/` is edited by hand, so `install.py` refuses to overwrite it (`installed.sha256`). What soundness means and what the two lints catch: [Soundness](./Soundness.md).
 
 ### c2rust translates `p + i` into `offset(i as isize)`
 

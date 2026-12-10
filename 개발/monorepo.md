@@ -1,9 +1,9 @@
 
 lerna: 각 패키지들을 배포하고 버전 관리하는 역할
 yarn: 각 패키지간의 의존성 관리 하는 역할
-여기서 yarn workspaces 만으로 구성하지 않는 이유는, 여러 개의 패키지를 용이하게 관리 할 수 있는 CLI 명령어 (publish, version 등)는 Lerna에서 많이 제공 되고 있기 때문입니다.
+여기서 yarn workspaces 만으로 구성하지 않는 이유는, 여러 개의 패키지를 용이하게 관리 할 수 있는 CLI 명령어 (publish, version 등)는 Lerna에서 많이 제공되기 때문이다.
 
-반면에 패키지 관리는 yarn으로 하는 이유는 다음과 같습니다.
+반면에 패키지 관리는 yarn으로 하는 이유는 다음과 같다.
 
     npm은 모노레포를 지원하지 않음
         yarn 은 yarn workspaces 를 추가적인 라이브러리 설치 없이 쉬운 방법으로 제공
