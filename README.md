@@ -1,8 +1,8 @@
 # TIL
 
 ```
-files            : 1290
-derectories      : 240
+files            : 1296
+derectories      : 241
 ```
 
 1. 학습한 지식을 md 파일로 정리합니다. 
@@ -92,6 +92,7 @@ derectories      : 240
 ┃　　　┃　　　┗━　[Region과 Zone](<./DevOps/AWS/Region과 Zone.md>)</br>
 ┃　　　┃　　　┗━　[SAA 오답노트](<./DevOps/AWS/SAA 오답노트.md>)</br>
 ┃　　　┃　　　┗━　[SAA 요약](<./DevOps/AWS/SAA 요약.md>)</br>
+┃　　　┃　　　┗━　[SES](<./DevOps/AWS/SES.md>)</br>
 ┃　　　┃　　　┗━　[Well Architected](<./DevOps/AWS/Well Architected.md>)</br>
 ┃　　　┗━　[**Container**](<./DevOps/Container>)</br>
 ┃　　　┃　　　┗━　[**CNI**](<./DevOps/Container/CNI>)</br>
@@ -349,6 +350,7 @@ derectories      : 240
 ┃　　　┃　　　┗━　[Mortar](<./DevOps/tools/Mortar.md>)</br>
 ┃　　　┃　　　┗━　[OpenHistorian](<./DevOps/tools/OpenHistorian.md>)</br>
 ┃　　　┃　　　┗━　[Packer](<./DevOps/tools/Packer.md>)</br>
+┃　　　┃　　　┗━　[Projections](<./DevOps/tools/Projections.md>)</br>
 ┃　　　┃　　　┗━　[Renovate](<./DevOps/tools/Renovate.md>)</br>
 ┃　　　┃　　　┗━　[jenkins](<./DevOps/tools/jenkins.md>)</br>
 ┃　　　┃　　　┗━　[minio](<./DevOps/tools/minio.md>)</br>
@@ -658,6 +660,9 @@ derectories      : 240
 ┃　　　┃　　　┗━　[jujutsu](<./개발/Tools/jujutsu.md>)</br>
 ┃　　　┃　　　┗━　[mermaid 문법](<./개발/Tools/mermaid 문법.md>)</br>
 ┃　　　┃　　　┗━　[mise](<./개발/Tools/mise.md>)</br>
+┃　　　┗━　[**실험**](<./개발/실험>)</br>
+┃　　　┃　　　┗━　[AB 테스트 결과 계산](<./개발/실험/AB 테스트 결과 계산.md>)</br>
+┃　　　┃　　　┗━　[노출 로그](<./개발/실험/노출 로그.md>)</br>
 ┃　　　┗━　[**아키텍처 및 방법론**](<./개발/아키텍처 및 방법론>)</br>
 ┃　　　┃　　　┗━　[**API 아키텍처**](<./개발/아키텍처 및 방법론/API 아키텍처>)</br>
 ┃　　　┃　　　┃　　　┗━　[GraphQL](<./개발/아키텍처 및 방법론/API 아키텍처/GraphQL.md>)</br>
@@ -737,6 +742,8 @@ derectories      : 240
 ┃　　　┃　　　┗━　[자막 파일 포맷](<./개발/영상/자막 파일 포맷.md>)</br>
 ┃　　　┃　　　┗━　[컨테이너와 코덱](<./개발/영상/컨테이너와 코덱.md>)</br>
 ┃　　　┗━　[**테스팅**](<./개발/테스팅>)</br>
+┃　　　┃　　　┗━　[Playwright](<./개발/테스팅/Playwright.md>)</br>
+┃　　　┃　　　┗━　[WebDriver BiDi](<./개발/테스팅/WebDriver BiDi.md>)</br>
 ┃　　　┃　　　┗━　[테스팅 용어](<./개발/테스팅/테스팅 용어.md>)</br>
 ┃　　　┗━　[EME](<./개발/EME.md>)</br>
 ┃　　　┗━　[ERP](<./개발/ERP.md>)</br>
@@ -1522,6 +1529,7 @@ derectories      : 240
 ┃　　　　　　　　　　　┗━　[Gradle LifeCycle](<./코드/빌드/Gradle/Gradle LifeCycle.md>)</br>
 ┃　　　　　　　　　　　┗━　[멀티모듈](<./코드/빌드/Gradle/멀티모듈.md>)</br>
 ┗━　[README](<./README.md>)</br>
+┗━　[**XXjWSCag**](<./XXjWSCag>)</br>
 ┗━　[**hk.toml**](<./hk.toml>)</br>
 
 
